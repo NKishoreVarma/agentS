@@ -410,26 +410,36 @@ class LiveVoiceProvider implements VoiceProviderAdapter {
     if (cfg.baseUrl && cfg.orgId && cfg.workspaceId && cfg.appId && cfg.connectionId && cfg.fromNumber) {
       const endpoint = `${cfg.baseUrl}/api/outbounds/v1/orgs/${encodeURIComponent(cfg.orgId)}/workspaces/${encodeURIComponent(cfg.workspaceId)}/outbounds`;
 
+      // Only send agent_variables explicitly allowed by VOICE_PROVIDER_AGENT_VARS
+      // (strict agent schemas reject undeclared variable keys with HTTP 422).
+      const allowedVarsRaw = (process.env.VOICE_PROVIDER_AGENT_VARS || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const candidateVars: Record<string, string> = {
+        name: input.contactName,
+        farmer_name: input.contactName,
+        language: input.language,
+        seed_line: input.seedLine || input.metadata.seedLine || '',
+        available_date: input.availableDate || input.metadata.availableDate || '',
+        call_summary: `${input.contactName} — ${input.seedLine || input.metadata.seedLine || ''} (${input.availableDate || input.metadata.availableDate || ''})`,
+        ...input.metadata,
+      };
+      const agentVariables: Record<string, string> = {};
+      for (const k of allowedVarsRaw) {
+        if (candidateVars[k] !== undefined) agentVariables[k] = String(candidateVars[k]);
+      }
+
       const body: Record<string, unknown> = {
         app_config: {
           app_id: cfg.appId,
           app_version: cfg.appVersion,
           app_type: 'agent',
-          ...(cfg.deploymentId ? { deployment_id: cfg.deploymentId } : {}),
           connection_config: {
             connection_id: cfg.connectionId,
             agent_phone_number: cfg.fromNumber,
           },
-          agent_variables: {
-            external_call_id: input.callId,
-            campaign_id: input.campaignId,
-            name: input.contactName,
-            farmer_name: input.contactName,
-            language: input.language,
-            seed_line: input.seedLine || input.metadata.seedLine || '',
-            available_date: input.availableDate || input.metadata.availableDate || '',
-            ...input.metadata,
-          },
+          ...(Object.keys(agentVariables).length > 0 ? { agent_variables: agentVariables } : {}),
         },
         user_config: {
           user_phone_number: `+91${input.phone}`,
@@ -452,12 +462,19 @@ class LiveVoiceProvider implements VoiceProviderAdapter {
       });
 
       if (!response.ok) {
-        throw new Error(`Outbound voice dispatch failed (${response.status})`);
+        let detail = '';
+        try {
+          const text = (await response.text()).slice(0, 600).replace(/\s+/g, ' ').trim();
+          if (text) detail = ` — ${text}`;
+        } catch {
+          // ignore body read error
+        }
+        throw new Error(`Outbound voice dispatch failed (${response.status})${detail}`);
       }
 
       const data = await response.json();
       return {
-        providerCallId: String(data.id || data.outbound_id || data.call_id || input.callId),
+        providerCallId: String(data.attempt_id || data.id || data.outbound_id || data.call_id || input.callId),
         callStatus: 'calling',
         durationSeconds: 0,
         extractedFields: {},
