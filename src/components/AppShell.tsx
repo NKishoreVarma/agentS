@@ -14,7 +14,7 @@ import {
   Settings,
   Wallet,
 } from 'lucide-react';
-import { BrandMark } from './BrandMark';
+import { BrandLogoTile, BrandMark } from './BrandMark';
 import { LanguageSwitch, ThemeToggle } from './TopBarControls';
 import { useAuth } from './AuthProvider';
 import { useLanguage } from './LanguageProvider';
@@ -189,10 +189,15 @@ export function AppShell({
       <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
         {/* Always-Visible Top Bar */}
         <header className="sticky top-0 z-20 h-14 sm:h-16 px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 bg-[var(--surface)]/95 backdrop-blur-sm border-b border-[var(--border)]">
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 shrink-0">
             <div className="lg:hidden">
-              <Link href={user.role === 'admin' ? '/admin' : '/'}>
-                <BrandMark size="sm" />
+              <Link href={user.role === 'admin' ? '/admin' : '/'} aria-label="Scale Agent">
+                <span className="sm:hidden">
+                  <BrandLogoTile size="sm" />
+                </span>
+                <span className="hidden sm:inline-flex">
+                  <BrandMark size="sm" />
+                </span>
               </Link>
             </div>
             <div className="hidden lg:block text-sm font-semibold text-[var(--text)] truncate">
