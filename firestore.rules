@@ -1,0 +1,875 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — Scale Agent Multi-Sector AI Voice Calling
+// ===============================================================
+//
+// Database: Cloud Firestore (Standard edition, default database)
+//
+// Security Architecture (Server-First Model):
+//   - All privileged mutations, password hashing/verification, campaign
+//     launching and lifecycle controls, rounded-up whole-minute billing,
+//     wallet debits/credits, call ingestion, and webhook processing run
+//     exclusively through trusted Next.js server API routes using the
+//     Firebase Admin SDK (which bypasses Security Rules).
+//   - Browser/client SDKs are strictly restricted to least-privilege
+//     tenant-scoped reads (plus validated contact CRUD for owning clients).
+//   - Sensitive collections containing credential hashes (`users`),
+//     wholesale provider costs/margins (`calls`), platform configuration
+//     (`settings`), and operational logs (`error_logs`) are strictly
+//     admin-only from client SDKs.
+//
+// Authority Model:
+//   - Primary admin check: Firebase Auth custom claim
+//     (`request.auth.token.role == 'admin'`).
+//   - Fallback admin check: `users/{request.auth.uid}` has `role == 'admin'`
+//     and `active == true`. (Firestore `get()` reads stored state directly
+//     without re-evaluating rules, and `users` is admin-only write, so this
+//     cannot recurse or be self-escalated.)
+//   - Client check: `request.auth.token.role == 'client'` with matching
+//     `request.auth.token.clientId` (and not deactivated in `users/{uid}`),
+//     OR active `users/{request.auth.uid}` doc with `role == 'client'` and
+//     matching `clientId`.
+//
+// Timestamp Note:
+//   - The finalized schema stores dates as ISO 8601 strings (`string`).
+//     Regex validation enforces format and length bounds only, not calendar
+//     logic (e.g., Feb 31st). Trusted server routes must generate canonical
+//     ISO timestamps using UTC clocks.
+//
+// Collection: users/{userId}
+//   - id: string (required, valid ID == userId, immutable)
+//   - loginId: string (required, 3..128 chars)
+//   - passwordHash: string (required, 20..512 chars — never exposed to browsers)
+//   - role: string (required, enum: 'admin' | 'client')
+//   - displayName: string (required, 1..100 chars)
+//   - clientId: string | null (required; valid ID for 'client', ID or null for 'admin')
+//   - active: bool (required)
+//   - createdAt: string (required, ISO 8601, immutable)
+//   - updatedAt: string (required, ISO 8601)
+//   Access: strictly admin-only read and write so `passwordHash` is never
+//           readable from browser SDKs. Auth flows run via Next.js server APIs.
+//
+// Collection: clients/{clientId}
+//   - id: string (required, valid ID == clientId, immutable)
+//   - companyName: string (required, 1..120 chars)
+//   - sectorEn: string (required, 1..80 chars)
+//   - sectorTe: string (required, 0..120 chars)
+//   - contactName: string (required, 1..100 chars)
+//   - phone: string (required, 7..20 chars, valid phone format)
+//   - balanceInr: int | float (required, 0..100000000)
+//   - monthlySpendInr: int | float (required, 0..100000000)
+//   - ratePerMinuteInr: int | float (required, > 0 and <= 10000)
+//   - avgMinutesPerCall: int | float (required, > 0 and <= 120)
+//   - enabledLanguages: list<string> (required, 1..10 items, BCP-47 code 2..32 chars)
+//   - activeTopicId: string | null (required; valid ID or null)
+//   - active: bool (required)
+//   - createdAt: string (required, ISO 8601, immutable)
+//   - updatedAt: string (required, ISO 8601)
+//   Access: read by admin or matching active client; write strictly admin/server-only.
+//
+// Subcollection: clients/{clientId}/topics/{topicId}
+// Collection: topics/{topicId} (top-level mirror queried by clientId)
+//   - id: string (required, valid ID == topicId, immutable)
+//   - clientId: string (required, valid ID, immutable; matches parent on subcollection)
+//   - nameEn: string (required, 1..120 chars)
+//   - nameTe: string (required, 0..200 chars)
+//   - descriptionEn: string (required, 0..1000 chars)
+//   - descriptionTe: string (required, 0..1500 chars)
+//   - script: string (required, 1..20000 chars)
+//   - voiceId: string | null (optional, 1..128 chars when string)
+//   - fields: list<string | map> (required, 0..20 items; string 1..100 or map 1..10 keys)
+//   - metadataFields: list<string | map> (required, 0..20 items; string 1..100 or map 1..10 keys)
+//   - active: bool (required)
+//   - createdAt: string (required, ISO 8601, immutable)
+//   - updatedAt: string (required, ISO 8601)
+//   Access: read by admin or owning client; write strictly admin/server-only.
+//
+// Collection: contacts/{contactId}
+//   - id: string (required, valid ID == contactId, immutable)
+//   - clientId: string (required, valid ID, immutable)
+//   - name: string (required, 1..120 chars)
+//   - phone: string (required, 7..20 chars, valid phone format)
+//   - language: string (required, 2..32 chars, BCP-47 code)
+//   - createdAt: string (required, ISO 8601, immutable)
+//   - updatedAt: string (required, ISO 8601)
+//   Access: read by admin or owning client (`where('clientId', '==', myClientId)`);
+//           create/update/delete by admin or owning active client for their own
+//           `clientId` only, with strict schema, phone, and length validation.
+//
+// Collection: campaigns/{campaignId}
+//   - id: string (required, valid ID == campaignId, immutable)
+//   - clientId: string (required, valid ID, immutable)
+//   - topicId: string (required, valid ID)
+//   - topicNameEn: string (required, 1..120 chars)
+//   - topicNameTe: string (required, 0..200 chars)
+//   - name: string (required, 1..120 chars)
+//   - status: string (required, enum: 'draft' | 'running' | 'paused' | 'stopped' | 'completed')
+//   - metadata: map (required, 0..20 keys)
+//   - seedLine: string | null (optional, 0..500 chars)
+//   - availableDate: string | null (optional, ISO date/datetime 10..40 chars)
+//   - avgMinutesPerCall: int | float (required, > 0 and <= 120)
+//   - ratePerMinuteInr: int | float (required, > 0 and <= 10000)
+//   - estimatedCostInr: int | float (required, 0..100000000)
+//   - actualCostInr: int | float (required, 0..100000000)
+//   - providerCostInr: int | float (required, 0..100000000)
+//   - totalContacts: int (required, 0..100000)
+//   - calledCount: int (required, 0..totalContacts)
+//   - answeredCount: int (required, 0..calledCount)
+//   - interestedCount: int (required, 0..calledCount)
+//   - noAnswerCount: int (required, 0..calledCount)
+//   - createdAt: string (required, ISO 8601, immutable)
+//   - startedAt: string | null (required, ISO 8601 or null)
+//   - completedAt: string | null (required, ISO 8601 or null)
+//   - updatedAt: string (required, ISO 8601)
+//   Access: read by admin or owning client (`where('clientId', '==', myClientId)`);
+//           all writes strictly admin/server-only so wallet checks and rounded-up
+//           minute billing cannot be bypassed.
+//   Security Note: Because Firestore rules apply to entire documents, if wholesale
+//                  `providerCostInr` must remain hidden from client tenants, serve
+//                  campaign views via tenant-scoped Next.js API projections that
+//                  strip `providerCostInr` rather than direct browser SDK reads.
+//
+// Collection: calls/{callId}
+//   - id: string (required, valid ID == callId, immutable)
+//   - campaignId: string (required, valid ID, immutable)
+//   - clientId: string (required, valid ID, immutable)
+//   - contactId: string (required, valid ID, immutable)
+//   - contactName: string (required, 1..120 chars)
+//   - phone: string (required, 7..20 chars, valid phone format)
+//   - language: string (required, 2..32 chars, BCP-47 code)
+//   - callStatus: string (required, enum: 'queued'|'calling'|'answered'|'interested'|'not_interested'|'no_answer'|'failed')
+//   - connectedSeconds: int | float (required, 0..7200)
+//   - billableMinutes: int (required, 0..120)
+//   - ratePerMinuteInr: int | float (required, > 0 and <= 10000)
+//   - clientChargeInr: int | float (required, 0..1000000)
+//   - providerCostInr: int | float (required, 0..1000000)
+//   - marginInr: int | float (required, -1000000..1000000)
+//   - extractedFields: map (required, 0..50 keys)
+//   - transcript: list<string | map> (required, 0..200 items; boundary entries checked)
+//   - recordingUrl: string | null (required; null, '', or https:// URL <= 1000 chars)
+//   - providerCallId: string | null (required; null or 0..128 chars)
+//   - errorMessage: string | null (required; null or 0..1000 chars)
+//   - webhookProcessed: bool (required)
+//   - calledAt: string | null (required, ISO 8601 or null)
+//   - createdAt: string (required, ISO 8601, immutable)
+//   - updatedAt: string (required, ISO 8601)
+//   Access: strictly admin-only read and write via client SDK.
+//   Design Choice: `calls` holds sensitive wholesale pricing and margin fields
+//                  (`providerCostInr`, `marginInr`), internal provider IDs, and
+//                  call PII. Since Firestore rules cannot redact individual fields,
+//                  client dashboards MUST fetch call results through tenant-scoped
+//                  Next.js API routes that strip internal cost/margin fields.
+//
+// Collection: wallet_ledger/{entryId}
+//   - id: string (required, valid ID == entryId)
+//   - clientId: string (required, valid ID)
+//   - type: string (required, enum: 'credit' | 'debit')
+//   - amountInr: int | float (required, > 0 and <= 10000000)
+//   - balanceBeforeInr: int | float (required, 0..100000000)
+//   - balanceAfterInr: int | float (required, 0..100000000; matches before +/- amount)
+//   - reason: string (required, 1..300 chars)
+//   - campaignId: string | null (required; valid ID or null)
+//   - callId: string | null (required; valid ID or null)
+//   - createdBy: string (required, 1..128 chars)
+//   - createdAt: string (required, ISO 8601)
+//   Access: read by admin or owning client (`where('clientId', '==', myClientId)`);
+//           create strictly admin/server-only; update and delete unconditionally
+//           denied for everyone (strictly append-only financial ledger).
+//
+// Collection: settings/{settingId}
+//   - providerCostPerMinInr: int | float (optional, > 0 and <= 10000)
+//   - defaultVoiceId: string | null (optional, 1..128 chars when string)
+//   - defaultRatePerMinInr: int | float (optional, > 0 and <= 10000)
+//   - webhookEnabled: bool (optional)
+//   - updatedAt: string (optional, ISO 8601)
+//   - updatedBy: string (optional, 1..128 chars)
+//   Access: strictly admin-only read and write.
+//
+// Collection: error_logs/{errorId}
+//   - id: string (required, valid ID == errorId)
+//   - clientId: string | null (required; valid ID or null)
+//   - campaignId: string | null (required; valid ID or null)
+//   - callId: string | null (required; valid ID or null)
+//   - source: string (required, enum: 'provider' | 'webhook' | 'billing' | 'system')
+//   - code: string (required, 1..80 chars)
+//   - message: string (required, 1..2000 chars)
+//   - createdAt: string (required, ISO 8601)
+//   Access: strictly admin-only read and create; update and delete unconditionally
+//           denied (immutable operational log; zero client access).
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Authentication & Authorization Helpers
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == resource.data.uid;
+    }
+
+    function userProfilePath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function hasUserProfile() {
+      return exists(userProfilePath());
+    }
+
+    function getUserProfile() {
+      return get(userProfilePath()).data;
+    }
+
+    // Prefer custom claim (zero extra Firestore reads).
+    function isTokenAdmin() {
+      return isAuthenticated() &&
+             ('role' in request.auth.token) &&
+             request.auth.token.role == 'admin';
+    }
+
+    // Fallback check against active admin profile in users/{uid}.
+    function isDbAdmin() {
+      return isAuthenticated() &&
+             hasUserProfile() &&
+             getUserProfile().role == 'admin' &&
+             getUserProfile().active == true;
+    }
+
+    function isAdmin() {
+      return isTokenAdmin() || isDbAdmin();
+    }
+
+    // Match client via trusted custom claim; block if user doc exists and is deactivated.
+    function isTokenClientOf(clientId) {
+      return isAuthenticated() &&
+             clientId is string &&
+             ('role' in request.auth.token) &&
+             request.auth.token.role == 'client' &&
+             ('clientId' in request.auth.token) &&
+             request.auth.token.clientId is string &&
+             request.auth.token.clientId == clientId &&
+             (!hasUserProfile() || getUserProfile().active == true);
+    }
+
+    // Fallback match against active client user document in users/{uid}.
+    function isDbClientOf(clientId) {
+      return isAuthenticated() &&
+             clientId is string &&
+             hasUserProfile() &&
+             getUserProfile().active == true &&
+             getUserProfile().role == 'client' &&
+             getUserProfile().clientId is string &&
+             getUserProfile().clientId == clientId;
+    }
+
+    function isClientOf(clientId) {
+      return isTokenClientOf(clientId) || isDbClientOf(clientId);
+    }
+
+    function clientPath(clientId) {
+      return /databases/$(database)/documents/clients/$(clientId);
+    }
+
+    function parentClientExistsAfter(clientId) {
+      return existsAfter(clientPath(clientId));
+    }
+
+    function isClientCompanyActive(clientId) {
+      return exists(clientPath(clientId)) &&
+             get(clientPath(clientId)).data.active == true;
+    }
+
+    function campaignPath(campaignId) {
+      return /databases/$(database)/documents/campaigns/$(campaignId);
+    }
+
+    // Ensures call documents reference an existing campaign owned by the same client.
+    function parentCampaignMatchesClient(campaignId, clientId) {
+      return existsAfter(campaignPath(campaignId)) &&
+             getAfter(campaignPath(campaignId)).data.clientId == clientId;
+    }
+
+    // ===============================================================
+    // Generic Schema & Value Helpers
+    // ===============================================================
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidIdString(id) {
+      return id is string &&
+             id.size() >= 1 &&
+             id.size() <= 128 &&
+             id.matches("^[a-zA-Z0-9_-]+$");
+    }
+
+    function isValidPhone(phone) {
+      return phone is string &&
+             phone.size() >= 7 &&
+             phone.size() <= 20 &&
+             phone.matches("^\\+?[0-9(][0-9() -]{5,18}[0-9]$");
+    }
+
+    function isValidHttpsUrl(url) {
+      return url is string &&
+             url.size() <= 1000 &&
+             url.matches("^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/.*)?$");
+    }
+
+    function isValidIsoDateString(dateStr) {
+      return dateStr is string &&
+             dateStr.size() >= 19 &&
+             dateStr.size() <= 40 &&
+             dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})?$");
+    }
+
+    function isValidAvailableDate(val) {
+      return val == null ||
+             (val is string &&
+              val.size() >= 10 &&
+              val.size() <= 40 &&
+              val.matches("^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})?)?$"));
+    }
+
+    function isValidLanguageCode(code) {
+      return code is string &&
+             code.size() >= 2 &&
+             code.size() <= 32 &&
+             code.matches("^[a-z]{2,8}(-[a-zA-Z0-9]{2,8})?$");
+    }
+
+    function isNumberInRange(val, minVal, maxVal) {
+      return (val is int || val is float) &&
+             val >= minVal &&
+             val <= maxVal;
+    }
+
+    function isPositiveNumberMax(val, maxVal) {
+      return (val is int || val is float) &&
+             val > 0 &&
+             val <= maxVal;
+    }
+
+    function isCountInRange(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    // Deep inspection for enabledLanguages (1..10 BCP-47 language codes).
+    function isValidLanguageList(langs) {
+      return langs is list &&
+             langs.size() >= 1 &&
+             langs.size() <= 10 &&
+             (langs.size() < 1 || isValidLanguageCode(langs[0])) &&
+             (langs.size() < 2 || isValidLanguageCode(langs[1])) &&
+             (langs.size() < 3 || isValidLanguageCode(langs[2])) &&
+             (langs.size() < 4 || isValidLanguageCode(langs[3])) &&
+             (langs.size() < 5 || isValidLanguageCode(langs[4])) &&
+             (langs.size() < 6 || isValidLanguageCode(langs[5])) &&
+             (langs.size() < 7 || isValidLanguageCode(langs[6])) &&
+             (langs.size() < 8 || isValidLanguageCode(langs[7])) &&
+             (langs.size() < 9 || isValidLanguageCode(langs[8])) &&
+             (langs.size() < 10 || isValidLanguageCode(langs[9]));
+    }
+
+    // Deep inspection for topic fields / metadataFields (0..20 entries).
+    function isValidFieldDef(item) {
+      return isBoundedString(item, 1, 100) ||
+             (item is map && item.size() >= 1 && item.size() <= 10);
+    }
+
+    function isValidFieldDefList(items) {
+      return items is list &&
+             items.size() <= 20 &&
+             (items.size() < 1 || isValidFieldDef(items[0])) &&
+             (items.size() < 2 || isValidFieldDef(items[1])) &&
+             (items.size() < 3 || isValidFieldDef(items[2])) &&
+             (items.size() < 4 || isValidFieldDef(items[3])) &&
+             (items.size() < 5 || isValidFieldDef(items[4])) &&
+             (items.size() < 6 || isValidFieldDef(items[5])) &&
+             (items.size() < 7 || isValidFieldDef(items[6])) &&
+             (items.size() < 8 || isValidFieldDef(items[7])) &&
+             (items.size() < 9 || isValidFieldDef(items[8])) &&
+             (items.size() < 10 || isValidFieldDef(items[9])) &&
+             (items.size() < 11 || isValidFieldDef(items[10])) &&
+             (items.size() < 12 || isValidFieldDef(items[11])) &&
+             (items.size() < 13 || isValidFieldDef(items[12])) &&
+             (items.size() < 14 || isValidFieldDef(items[13])) &&
+             (items.size() < 15 || isValidFieldDef(items[14])) &&
+             (items.size() < 16 || isValidFieldDef(items[15])) &&
+             (items.size() < 17 || isValidFieldDef(items[16])) &&
+             (items.size() < 18 || isValidFieldDef(items[17])) &&
+             (items.size() < 19 || isValidFieldDef(items[18])) &&
+             (items.size() < 20 || isValidFieldDef(items[19]));
+    }
+
+    function isValidTranscriptEntry(entry) {
+      return (entry is string && entry.size() <= 2000) ||
+             (entry is map && entry.size() >= 1 && entry.size() <= 8);
+    }
+
+    // CEL cannot loop over 200 entries; enforce list size and boundary shape.
+    // Full per-turn validation is enforced by the trusted server API writer.
+    function isValidTranscript(entries) {
+      return entries is list &&
+             entries.size() <= 200 &&
+             (entries.size() == 0 ||
+              (isValidTranscriptEntry(entries[0]) &&
+               isValidTranscriptEntry(entries[entries.size() - 1])));
+    }
+
+    // ===============================================================
+    // Domain Validators (invoked on BOTH create and update)
+    // ===============================================================
+
+    function isValidUser(data, userId) {
+      let keys = [
+        'id', 'loginId', 'passwordHash', 'role', 'displayName',
+        'clientId', 'active', 'createdAt', 'updatedAt'
+      ];
+      return hasOnlyAllowedFields(keys) &&
+             hasRequiredFields(keys) &&
+             isValidIdString(data.id) &&
+             data.id == userId &&
+             isBoundedString(data.loginId, 3, 128) &&
+             isBoundedString(data.passwordHash, 20, 512) &&
+             data.role is string &&
+             data.role in ['admin', 'client'] &&
+             isBoundedString(data.displayName, 1, 100) &&
+             ((data.role == 'client' && isValidIdString(data.clientId)) ||
+              (data.role == 'admin' && (data.clientId == null || isValidIdString(data.clientId)))) &&
+             data.active is bool &&
+             isValidIsoDateString(data.createdAt) &&
+             isValidIsoDateString(data.updatedAt);
+    }
+
+    function isValidClient(data, clientId) {
+      let keys = [
+        'id', 'companyName', 'sectorEn', 'sectorTe', 'contactName', 'phone',
+        'balanceInr', 'monthlySpendInr', 'ratePerMinuteInr', 'avgMinutesPerCall',
+        'enabledLanguages', 'activeTopicId', 'active',
+        'createdAt', 'updatedAt'
+      ];
+      return hasOnlyAllowedFields(keys) &&
+             hasRequiredFields(keys) &&
+             isValidIdString(data.id) &&
+             data.id == clientId &&
+             isBoundedString(data.companyName, 1, 120) &&
+             isBoundedString(data.sectorEn, 1, 80) &&
+             isBoundedString(data.sectorTe, 0, 120) &&
+             isBoundedString(data.contactName, 1, 100) &&
+             isValidPhone(data.phone) &&
+             isNumberInRange(data.balanceInr, 0, 100000000) &&
+             isNumberInRange(data.monthlySpendInr, 0, 100000000) &&
+             isPositiveNumberMax(data.ratePerMinuteInr, 10000) &&
+             isPositiveNumberMax(data.avgMinutesPerCall, 120) &&
+             isValidLanguageList(data.enabledLanguages) &&
+             (data.activeTopicId == null || isValidIdString(data.activeTopicId)) &&
+             data.active is bool &&
+             isValidIsoDateString(data.createdAt) &&
+             isValidIsoDateString(data.updatedAt);
+    }
+
+    function isValidTopic(data, topicId) {
+      let requiredKeys = [
+        'id', 'clientId', 'nameEn', 'nameTe', 'descriptionEn', 'descriptionTe',
+        'script', 'fields', 'metadataFields', 'active', 'createdAt', 'updatedAt'
+      ];
+      let allowedKeys = [
+        'id', 'clientId', 'nameEn', 'nameTe', 'descriptionEn', 'descriptionTe',
+        'script', 'voiceId', 'fields', 'metadataFields', 'active',
+        'createdAt', 'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowedKeys) &&
+             hasRequiredFields(requiredKeys) &&
+             isValidIdString(data.id) &&
+             data.id == topicId &&
+             isValidIdString(data.clientId) &&
+             isBoundedString(data.nameEn, 1, 120) &&
+             isBoundedString(data.nameTe, 0, 200) &&
+             isBoundedString(data.descriptionEn, 0, 1000) &&
+             isBoundedString(data.descriptionTe, 0, 1500) &&
+             isBoundedString(data.script, 1, 20000) &&
+             (!('voiceId' in data) || data.voiceId == null || isBoundedString(data.voiceId, 1, 128)) &&
+             isValidFieldDefList(data.fields) &&
+             isValidFieldDefList(data.metadataFields) &&
+             data.active is bool &&
+             isValidIsoDateString(data.createdAt) &&
+             isValidIsoDateString(data.updatedAt);
+    }
+
+    function isValidContact(data, contactId) {
+      let keys = [
+        'id', 'clientId', 'name', 'phone', 'language', 'createdAt', 'updatedAt'
+      ];
+      return hasOnlyAllowedFields(keys) &&
+             hasRequiredFields(keys) &&
+             isValidIdString(data.id) &&
+             data.id == contactId &&
+             isValidIdString(data.clientId) &&
+             isBoundedString(data.name, 1, 120) &&
+             isValidPhone(data.phone) &&
+             isValidLanguageCode(data.language) &&
+             isValidIsoDateString(data.createdAt) &&
+             isValidIsoDateString(data.updatedAt);
+    }
+
+    function isValidCampaign(data, campaignId) {
+      let requiredKeys = [
+        'id', 'clientId', 'topicId', 'topicNameEn', 'topicNameTe',
+        'name', 'status', 'metadata',
+        'avgMinutesPerCall', 'ratePerMinuteInr',
+        'estimatedCostInr', 'actualCostInr', 'providerCostInr',
+        'totalContacts', 'calledCount', 'answeredCount',
+        'interestedCount', 'noAnswerCount',
+        'createdAt', 'startedAt', 'completedAt', 'updatedAt'
+      ];
+      let allowedKeys = [
+        'id', 'clientId', 'topicId', 'topicNameEn', 'topicNameTe',
+        'name', 'status', 'metadata', 'seedLine', 'availableDate',
+        'avgMinutesPerCall', 'ratePerMinuteInr',
+        'estimatedCostInr', 'actualCostInr', 'providerCostInr',
+        'totalContacts', 'calledCount', 'answeredCount',
+        'interestedCount', 'noAnswerCount',
+        'createdAt', 'startedAt', 'completedAt', 'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowedKeys) &&
+             hasRequiredFields(requiredKeys) &&
+             isValidIdString(data.id) &&
+             data.id == campaignId &&
+             isValidIdString(data.clientId) &&
+             isValidIdString(data.topicId) &&
+             isBoundedString(data.topicNameEn, 1, 120) &&
+             isBoundedString(data.topicNameTe, 0, 200) &&
+             isBoundedString(data.name, 1, 120) &&
+             data.status is string &&
+             data.status in ['draft', 'running', 'paused', 'stopped', 'completed'] &&
+             data.metadata is map &&
+             data.metadata.size() <= 20 &&
+             (!('seedLine' in data) || data.seedLine == null || isBoundedString(data.seedLine, 0, 500)) &&
+             (!('availableDate' in data) || isValidAvailableDate(data.availableDate)) &&
+             isPositiveNumberMax(data.avgMinutesPerCall, 120) &&
+             isPositiveNumberMax(data.ratePerMinuteInr, 10000) &&
+             isNumberInRange(data.estimatedCostInr, 0, 100000000) &&
+             isNumberInRange(data.actualCostInr, 0, 100000000) &&
+             isNumberInRange(data.providerCostInr, 0, 100000000) &&
+             isCountInRange(data.totalContacts, 0, 100000) &&
+             isCountInRange(data.calledCount, 0, data.totalContacts) &&
+             isCountInRange(data.answeredCount, 0, data.calledCount) &&
+             isCountInRange(data.interestedCount, 0, data.calledCount) &&
+             isCountInRange(data.noAnswerCount, 0, data.calledCount) &&
+             isValidIsoDateString(data.createdAt) &&
+             (data.startedAt == null || isValidIsoDateString(data.startedAt)) &&
+             (data.completedAt == null || isValidIsoDateString(data.completedAt)) &&
+             isValidIsoDateString(data.updatedAt);
+    }
+
+    function isValidAdminCampaignStatusTransition(prevStatus, newStatus) {
+      return prevStatus == newStatus || prevStatus != 'completed';
+    }
+
+    function isValidCall(data, callId) {
+      let keys = [
+        'id', 'campaignId', 'clientId', 'contactId', 'contactName',
+        'phone', 'language', 'callStatus', 'connectedSeconds',
+        'billableMinutes', 'ratePerMinuteInr', 'clientChargeInr',
+        'providerCostInr', 'marginInr', 'extractedFields', 'transcript',
+        'recordingUrl', 'providerCallId', 'errorMessage',
+        'webhookProcessed', 'calledAt', 'createdAt', 'updatedAt'
+      ];
+      return hasOnlyAllowedFields(keys) &&
+             hasRequiredFields(keys) &&
+             isValidIdString(data.id) &&
+             data.id == callId &&
+             isValidIdString(data.campaignId) &&
+             isValidIdString(data.clientId) &&
+             isValidIdString(data.contactId) &&
+             isBoundedString(data.contactName, 1, 120) &&
+             isValidPhone(data.phone) &&
+             isValidLanguageCode(data.language) &&
+             data.callStatus is string &&
+             data.callStatus in [
+               'queued', 'calling', 'answered', 'interested',
+               'not_interested', 'no_answer', 'failed'
+             ] &&
+             isNumberInRange(data.connectedSeconds, 0, 7200) &&
+             isCountInRange(data.billableMinutes, 0, 120) &&
+             isPositiveNumberMax(data.ratePerMinuteInr, 10000) &&
+             isNumberInRange(data.clientChargeInr, 0, 1000000) &&
+             isNumberInRange(data.providerCostInr, 0, 1000000) &&
+             isNumberInRange(data.marginInr, -1000000, 1000000) &&
+             data.extractedFields is map &&
+             data.extractedFields.size() <= 50 &&
+             isValidTranscript(data.transcript) &&
+             (data.recordingUrl == null ||
+              data.recordingUrl == '' ||
+              isValidHttpsUrl(data.recordingUrl)) &&
+             (data.providerCallId == null || isBoundedString(data.providerCallId, 0, 128)) &&
+             (data.errorMessage == null || isBoundedString(data.errorMessage, 0, 1000)) &&
+             data.webhookProcessed is bool &&
+             (data.calledAt == null || isValidIsoDateString(data.calledAt)) &&
+             isValidIsoDateString(data.createdAt) &&
+             isValidIsoDateString(data.updatedAt);
+    }
+
+    function isLedgerBalanceConsistent(txType, before, amount, after) {
+      let expected = txType == 'credit'
+        ? float(before) + float(amount)
+        : float(before) - float(amount);
+      return math.abs(expected - float(after)) <= 0.01;
+    }
+
+    function isValidWalletLedgerEntry(data, entryId) {
+      let keys = [
+        'id', 'clientId', 'type', 'amountInr', 'balanceBeforeInr',
+        'balanceAfterInr', 'reason', 'campaignId', 'callId',
+        'createdBy', 'createdAt'
+      ];
+      return hasOnlyAllowedFields(keys) &&
+             hasRequiredFields(keys) &&
+             isValidIdString(data.id) &&
+             data.id == entryId &&
+             isValidIdString(data.clientId) &&
+             data.type is string &&
+             data.type in ['credit', 'debit'] &&
+             isPositiveNumberMax(data.amountInr, 10000000) &&
+             isNumberInRange(data.balanceBeforeInr, 0, 100000000) &&
+             isNumberInRange(data.balanceAfterInr, 0, 100000000) &&
+             isLedgerBalanceConsistent(
+               data.type,
+               data.balanceBeforeInr,
+               data.amountInr,
+               data.balanceAfterInr
+             ) &&
+             isBoundedString(data.reason, 1, 300) &&
+             (data.campaignId == null || isValidIdString(data.campaignId)) &&
+             (data.callId == null || isValidIdString(data.callId)) &&
+             isBoundedString(data.createdBy, 1, 128) &&
+             isValidIsoDateString(data.createdAt);
+    }
+
+    function isValidSetting(data) {
+      let allowedKeys = [
+        'providerCostPerMinInr', 'defaultVoiceId', 'defaultRatePerMinInr',
+        'webhookEnabled', 'updatedAt', 'updatedBy'
+      ];
+      return hasOnlyAllowedFields(allowedKeys) &&
+             data.size() >= 1 &&
+             (!('providerCostPerMinInr' in data) || isPositiveNumberMax(data.providerCostPerMinInr, 10000)) &&
+             (!('defaultVoiceId' in data) || data.defaultVoiceId == null || isBoundedString(data.defaultVoiceId, 1, 128)) &&
+             (!('defaultRatePerMinInr' in data) || isPositiveNumberMax(data.defaultRatePerMinInr, 10000)) &&
+             (!('webhookEnabled' in data) || data.webhookEnabled is bool) &&
+             (!('updatedAt' in data) || isValidIsoDateString(data.updatedAt)) &&
+             (!('updatedBy' in data) || isBoundedString(data.updatedBy, 1, 128));
+    }
+
+    function isValidErrorLog(data, errorId) {
+      let keys = [
+        'id', 'clientId', 'campaignId', 'callId',
+        'source', 'code', 'message', 'createdAt'
+      ];
+      return hasOnlyAllowedFields(keys) &&
+             hasRequiredFields(keys) &&
+             isValidIdString(data.id) &&
+             data.id == errorId &&
+             (data.clientId == null || isValidIdString(data.clientId)) &&
+             (data.campaignId == null || isValidIdString(data.campaignId)) &&
+             (data.callId == null || isValidIdString(data.callId)) &&
+             data.source is string &&
+             data.source in ['provider', 'webhook', 'billing', 'system'] &&
+             isBoundedString(data.code, 1, 80) &&
+             isBoundedString(data.message, 1, 2000) &&
+             isValidIsoDateString(data.createdAt);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. Users (contains passwordHash): strictly admin-only read and write.
+    // All login/auth verification runs via Next.js server routes using Admin SDK.
+    match /users/{userId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidIdString(userId) &&
+                       isValidUser(request.resource.data, userId);
+      allow update: if isAdmin() &&
+                       isValidUser(request.resource.data, userId) &&
+                       areImmutableFieldsUnchanged(['id', 'createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    // 2. Clients: read by admin or matching active client; write strictly admin/server-only.
+    // Protects balances, spend, rates, languages, and active status from client tampering.
+    match /clients/{clientId} {
+      allow read: if isAdmin() || (isClientOf(clientId) && resource.data.active == true);
+      allow create: if isAdmin() &&
+                       isValidIdString(clientId) &&
+                       isValidClient(request.resource.data, clientId);
+      allow update: if isAdmin() &&
+                       isValidClient(request.resource.data, clientId) &&
+                       areImmutableFieldsUnchanged(['id', 'createdAt']);
+      allow delete: if isAdmin();
+
+      // 3a. Nested Topics: read by admin or owning active client; write admin/server-only.
+      match /topics/{topicId} {
+        allow read: if isAdmin() || (isClientOf(clientId) && isClientCompanyActive(clientId));
+        allow create: if isAdmin() &&
+                         isValidIdString(topicId) &&
+                         parentClientExistsAfter(clientId) &&
+                         isValidTopic(request.resource.data, topicId) &&
+                         request.resource.data.clientId == clientId;
+        allow update: if isAdmin() &&
+                         isValidTopic(request.resource.data, topicId) &&
+                         areImmutableFieldsUnchanged(['id', 'clientId', 'createdAt']);
+        allow delete: if isAdmin();
+      }
+    }
+
+    // 3b. Top-level Topics mirror (query with where('clientId', '==', myClientId)).
+    match /topics/{topicId} {
+      allow read: if isAdmin() || isClientOf(resource.data.clientId);
+      allow create: if isAdmin() &&
+                       isValidIdString(topicId) &&
+                       parentClientExistsAfter(request.resource.data.clientId) &&
+                       isValidTopic(request.resource.data, topicId);
+      allow update: if isAdmin() &&
+                       isValidTopic(request.resource.data, topicId) &&
+                       areImmutableFieldsUnchanged(['id', 'clientId', 'createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    // 4. Contacts (PII): tenant-isolated read/write for owning active client or admin.
+    // Query with where('clientId', '==', myClientId).
+    match /contacts/{contactId} {
+      allow read: if isAdmin() || isClientOf(resource.data.clientId);
+      allow create: if isValidIdString(contactId) &&
+                       isValidContact(request.resource.data, contactId) &&
+                       (
+                         (isAdmin() &&
+                          parentClientExistsAfter(request.resource.data.clientId)) ||
+                         (isClientOf(request.resource.data.clientId) &&
+                          isClientCompanyActive(request.resource.data.clientId))
+                       );
+      allow update: if isValidContact(request.resource.data, contactId) &&
+                       areImmutableFieldsUnchanged(['id', 'clientId', 'createdAt']) &&
+                       (
+                         isAdmin() ||
+                         (isClientOf(resource.data.clientId) &&
+                          isClientCompanyActive(resource.data.clientId))
+                       );
+      allow delete: if isAdmin() ||
+                       (isClientOf(resource.data.clientId) &&
+                        isClientCompanyActive(resource.data.clientId));
+    }
+
+    // 5. Campaigns: read by admin or owning client (where('clientId', '==', myClientId));
+    // writes strictly admin/server-only so wallet checks and rounded-up minute billing
+    // cannot be bypassed.
+    // Note: Serve client dashboards via server API projections if providerCostInr
+    // must be stripped from client responses.
+    match /campaigns/{campaignId} {
+      allow read: if isAdmin() || isClientOf(resource.data.clientId);
+      allow create: if isAdmin() &&
+                       isValidIdString(campaignId) &&
+                       parentClientExistsAfter(request.resource.data.clientId) &&
+                       isValidCampaign(request.resource.data, campaignId);
+      allow update: if isAdmin() &&
+                       isValidCampaign(request.resource.data, campaignId) &&
+                       areImmutableFieldsUnchanged(['id', 'clientId', 'createdAt']) &&
+                       isValidAdminCampaignStatusTransition(
+                         resource.data.status,
+                         request.resource.data.status
+                       );
+      allow delete: if isAdmin();
+    }
+
+    // 6. Calls (PII, transcripts, recordings, wholesale provider cost & margin):
+    // Strictly admin-only via client SDK. Clients read projected call records
+    // (without providerCostInr/marginInr/providerCallId) via tenant-scoped
+    // Next.js server API routes.
+    match /calls/{callId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidIdString(callId) &&
+                       parentClientExistsAfter(request.resource.data.clientId) &&
+                       parentCampaignMatchesClient(
+                         request.resource.data.campaignId,
+                         request.resource.data.clientId
+                       ) &&
+                       isValidCall(request.resource.data, callId);
+      allow update: if isAdmin() &&
+                       isValidCall(request.resource.data, callId) &&
+                       areImmutableFieldsUnchanged([
+                         'id', 'campaignId', 'clientId', 'contactId', 'createdAt'
+                       ]);
+      allow delete: if isAdmin();
+    }
+
+    // 7. Wallet Ledger: strictly append-only financial audit trail.
+    // Read by admin or owning client (where('clientId', '==', myClientId));
+    // create strictly admin/server-only with positive amountInr and balanced math;
+    // update and delete unconditionally forbidden via client SDK.
+    match /wallet_ledger/{entryId} {
+      allow read: if isAdmin() || isClientOf(resource.data.clientId);
+      allow create: if isAdmin() &&
+                       isValidIdString(entryId) &&
+                       parentClientExistsAfter(request.resource.data.clientId) &&
+                       isValidWalletLedgerEntry(request.resource.data, entryId);
+      allow update, delete: if false;
+    }
+
+    // 8. Global Platform Settings: strictly admin-only read and write.
+    match /settings/{settingId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidIdString(settingId) &&
+                       isValidSetting(request.resource.data);
+      allow update: if isAdmin() &&
+                       isValidSetting(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // 9. Error Logs: strictly admin-only read and append-only create; no client access.
+    match /error_logs/{errorId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidIdString(errorId) &&
+                       isValidErrorLog(request.resource.data, errorId);
+      allow update, delete: if false;
+    }
+
+    // 10. Default Deny — Block all unmatched paths (including collection groups).
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
