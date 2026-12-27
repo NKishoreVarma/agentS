@@ -1,46 +1,41 @@
 # Scale Agent
 
-**Scale Agent** is a calm, mobile-friendly, bilingual (**English / Telugu**) AI voice operations platform built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS v4**, and **Firebase-ready** architecture.
+**Scale Agent** is a mobile-first, bilingual (**English / Telugu**) outbound voice operations platform built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS v4**, and **Firebase Cloud Firestore**.
 
 ## What's Included
 
-- **Design System (`/design-system`)**
-  - Deep ocean teal base (`#0d4f56`), warm coral accent (`#e56e57`) used sparingly, soft white surfaces, and full dark mode support.
-  - Paired typography: **Plus Jakarta Sans** (English) and **Anek Telugu** (Telugu).
-  - Reusable spacing, radius, shadows, buttons, inputs, selects, cards, tables, progress bars, modals, and status badges — previewed in both English and Telugu.
+- **Brand & Visual System**
+  - Warm matte stone surfaces (`#f6f5f2`), crisp `1px` hairlines, deep charcoal ink (`#141413`), and Forest Green (`#166534`) primary accent, with full dark mode support.
+  - Paired typography: **DM Sans** (UI), **JetBrains Mono** (tabular `₹` amounts, counts, and phone numbers), and **Noto Sans Telugu** (Telugu UI).
+  - Bespoke 3-bar geometric **Scale Agent** monogram and matching `src/app/icon.svg` favicon.
 - **Bilingual Top Bar (`EN | తెలుగు`)**
   - Always visible on every page and saved in `localStorage`.
   - Complete translation dictionary in `src/i18n/translations.ts`.
-- **Login Page (`/login`)**
-  - ID & password authentication with show/hide password toggle, clear localized error messages, and HttpOnly signed session cookies.
+- **Authentication (`/login`)**
+  - ID & password authentication with show/hide password toggle, localized validation errors, salted `scrypt` password hashes, and signed HttpOnly session cookies.
 - **Client Workspace (`/`, `/campaigns/new`, `/campaigns`, `/campaigns/[id]`, `/results`, `/settings`)**
-  - Left sidebar on desktop, bottom navigation bar on mobile.
-  - **Home**: remaining balance, spend this month, contacts called, interested count, active campaign banner, and recent batches.
-  - **New campaign**: upload `.csv` / `.xlsx` / `.xls` (`name`, `phone`), automatic validation for invalid & duplicate numbers, one-click sample loader, per-row language dropdown + **Set all** selector (Telugu, English, Hindi, Tamil, Odia, Bengali), batch fields (seed line, available date), live cost estimate (`contacts × avg minutes × rate`), and balance guard that disables Start when balance is too low.
-  - **Live campaign view**: one-by-one server-driven calling queue, live progress bar, counters (called, answered, interested, no answer), **Pause / Resume / Stop** controls, and live wallet deduction.
-  - **Results**: topic-aware dynamic columns (aquaculture: packing date, salinity, quantity), filters, inline playable audio player, speaker-labeled transcript modal, and real Excel (`.xlsx`) export.
+  - Desktop left sidebar and mobile safe-area bottom navigation with responsive card lists on small screens (`< 768px`).
+  - **Home**: compact `2×2` mobile / `4-col` desktop KPIs (remaining balance, spend this month, contacts called, interested count), quick-launch strip, active campaign banner, and recent batches.
+  - **New campaign**: 3 effortless contact entry modes (**Paste bulk list** from Excel/Sheets/WhatsApp, **Upload `.csv`/`.xlsx`/`.xls`**, and **Quick add**), automatic cleanup & validation for invalid/duplicate numbers, **inline table editing**, per-row language dropdown + **Apply to all** (`Telugu`, `English`, `Hindi`, `Tamil`, `Odia`, `Bengali`), dynamic batch fields, live cost estimate (`contacts × avg minutes × rate`), and balance guard.
+  - **Live campaign view**: one-by-one server-driven queue, live progress bar, counters (called, answered, interested, no answer), **Pause / Resume / Stop** controls, and live rounded-up connected-minute billing.
+  - **Results**: topic-aware dynamic columns, filters, inline recording player, speaker-labeled transcript modal, and real Excel (`.xlsx`) export.
 - **Multi-Sector Admin Console (`/admin`)**
-  - Manage clients across sectors (Aquaculture, Real Estate, or any new sector).
-  - Per client: create/edit **topics**, **AI scripts**, **custom extracted result columns**, **enabled call languages**, **per-minute rate**, **estimated minutes/call**, **wallet credit/debit**, and **account active status**.
+  - Manage clients across sectors, create/edit topics, **AI scripts & agent voices**, custom extracted result columns, enabled call languages, per-minute rate, immutable `wallet_ledger` top-ups/deductions, upstream unit cost & **margin reporting**, and system **error logs**.
 - **Security & Privacy**
-  - Zero third-party voice provider names or API keys appear anywhere in client-side code.
-  - All calls dispatch strictly through the server adapter at `src/lib/server/voice-provider.ts` (`simulated` by default; `live` reads server-only env vars).
-  - Production-grade `firestore.rules` included for Cloud Firestore enforcement.
-
-## Demo Accounts
-
-| Role | User ID | Password | Notes |
-| :--- | :--- | :--- | :--- |
-| Hatchery Client | `godavari_aqua` | `client123` | ₹2,450 balance, 6 languages, 2 topics |
-| Low Balance Test | `coastal_seeds` | `client123` | ₹18 balance (triggers low-balance guard) |
-| Platform Admin | `admin` | `admin123` | Multi-sector client, topic, script & billing console |
+  - Zero third-party voice provider names or API keys appear in client-side code.
+  - All outbound calls and HMAC-SHA256 verified webhooks run strictly server-side (`src/lib/server/voice-provider.ts` and `/api/webhooks/voice-result`).
+  - Strict tenant isolation and append-only `wallet_ledger` rules in `firestore.rules`.
 
 ## Run Locally
 
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
 ```
 
-Then open [http://localhost:3000](http://localhost:3000).
-(Copy `.env.example` to `.env.local` when you are ready to connect Firebase or live server-side calling credentials.)
+Open [http://localhost:3000](http://localhost:3000).
+
+## Deployment
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for the GitHub → Vercel → Firebase setup checklist (including setting `SEED_DEMO_DATA=false` to run with zero mock data).
