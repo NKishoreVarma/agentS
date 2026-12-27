@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/server/auth';
 import {
   applyCallResultAndBill,
+  ensureFirestoreHydrated,
   generateId,
-  getDb,
   mirrorDocToFirestore,
   recordErrorLog,
   saveDb,
@@ -25,7 +25,7 @@ export async function POST(
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
 
   const { id } = await context.params;
-  const db = getDb();
+  const db = await ensureFirestoreHydrated();
   const campaign = db.campaigns.find((c) => c.id === id);
   if (!campaign) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
   if (user.role !== 'admin' && campaign.clientId !== user.clientId) {

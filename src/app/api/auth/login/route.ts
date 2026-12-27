@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getDb } from '@/lib/server/store';
+import { ensureFirestoreHydrated } from '@/lib/server/store';
 import { setSessionCookie, verifyPassword } from '@/lib/server/auth';
 import type { SessionUser } from '@/types/domain';
 
@@ -13,7 +13,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'MISSING_CREDENTIALS' }, { status: 400 });
     }
 
-    const db = getDb();
+    const db = await ensureFirestoreHydrated();
 
     // Primary lookup against canonical `users` collection (hashed passwords)
     const userRec = db.users.find((u) => u.loginId.toLowerCase() === loginId);

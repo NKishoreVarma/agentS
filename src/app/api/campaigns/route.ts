@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/server/auth';
 import {
+  ensureFirestoreHydrated,
   generateId,
-  getDb,
   mirrorDocToFirestore,
   recordErrorLog,
   saveDb,
@@ -24,7 +24,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
   }
 
-  const db = getDb();
+  const db = await ensureFirestoreHydrated();
   const url = new URL(req.url);
   const clientIdFilter = url.searchParams.get('clientId');
 
@@ -54,7 +54,7 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const db = getDb();
+    const db = await ensureFirestoreHydrated();
     const targetClientId =
       user.role === 'admin' && body.clientId ? String(body.clientId) : user.clientId;
     const client = db.clients.find((c) => c.id === targetClientId);

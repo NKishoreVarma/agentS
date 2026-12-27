@@ -24,6 +24,92 @@ const DATA_DIR = path.join(process.cwd(), '.data');
 const DB_FILE = path.join(DATA_DIR, 'scale-agent-db.json');
 
 let memoryState: DatabaseState | null = null;
+let firestoreHydrated = false;
+let hydratingPromise: Promise<void> | null = null;
+
+/**
+ * Loads all collections from Cloud Firestore once per server instance cold-start
+ * when Firebase Admin credentials are configured. Ensures Vercel serverless deploys
+ * share durable live state across instances without relying on local disk.
+ */
+export async function ensureFirestoreHydrated(): Promise<DatabaseState> {
+  const fsDb = getFirestoreAdmin();
+  const state = loadState();
+  if (!fsDb || firestoreHydrated) return state;
+
+  if (!hydratingPromise) {
+    hydratingPromise = (async () => {
+      try {
+        const [
+          usersSnap,
+          clientsSnap,
+          topicsSnap,
+          contactsSnap,
+          campaignsSnap,
+          callsSnap,
+          ledgerSnap,
+          settingsSnap,
+          errorsSnap,
+        ] = await Promise.all([
+          fsDb.collection(COLLECTIONS.users).get(),
+          fsDb.collection(COLLECTIONS.clients).get(),
+          fsDb.collection(COLLECTIONS.topics).get(),
+          fsDb.collection(COLLECTIONS.contacts).get(),
+          fsDb.collection(COLLECTIONS.campaigns).get(),
+          fsDb.collection(COLLECTIONS.calls).get(),
+          fsDb.collection(COLLECTIONS.walletLedger).get(),
+          fsDb.collection(COLLECTIONS.settings).doc('global').get(),
+          fsDb.collection(COLLECTIONS.errorLogs).get(),
+        ]);
+
+        if (usersSnap.empty) {
+          // Bootstrap only the admin user (never pushes mock clients when SEED_DEMO_DATA=false)
+          for (const u of state.users) {
+            await fsDb.collection(COLLECTIONS.users).doc(u.id).set(u, { merge: true });
+          }
+          await fsDb.collection(COLLECTIONS.settings).doc('global').set(state.settings, { merge: true });
+          if (process.env.SEED_DEMO_DATA !== 'false') {
+            for (const c of state.clients) await fsDb.collection(COLLECTIONS.clients).doc(c.id).set(c, { merge: true });
+            for (const t of state.topics) await fsDb.collection(COLLECTIONS.topics).doc(t.id).set(t, { merge: true });
+          }
+        } else {
+          state.users = usersSnap.docs.map((d) => d.data() as UserRecord);
+          state.clients = clientsSnap.docs.map((d) => d.data() as ClientAccount);
+          state.topics = topicsSnap.docs.map((d) => d.data() as TopicConfig);
+          state.contacts = contactsSnap.docs.map((d) => d.data() as ContactRecord);
+          state.campaigns = campaignsSnap.docs.map((d) => d.data() as Campaign);
+          state.calls = callsSnap.docs.map((d) => d.data() as CallRecord);
+          state.transactions = ledgerSnap.docs
+            .map((d) => d.data() as WalletTransaction)
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+          state.errorLogs = errorsSnap.docs
+            .map((d) => d.data() as ErrorLogRecord)
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+          if (settingsSnap.exists) {
+            state.settings = settingsSnap.data() as PlatformSettings;
+          }
+          const adminUser = state.users.find((u) => u.role === 'admin');
+          if (adminUser) {
+            state.adminAccount = {
+              id: adminUser.id,
+              loginId: adminUser.loginId,
+              passwordHash: adminUser.passwordHash,
+              displayName: adminUser.displayName,
+            };
+          }
+        }
+        firestoreHydrated = true;
+      } catch (err) {
+        console.error('[ScaleAgent] Firestore hydration failed:', err);
+      } finally {
+        hydratingPromise = null;
+      }
+    })();
+  }
+
+  await hydratingPromise;
+  return state;
+}
 
 function id(prefix: string): string {
   return `${prefix}_${crypto.randomBytes(5).toString('hex')}`;

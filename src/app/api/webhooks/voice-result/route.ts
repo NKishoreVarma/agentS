@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { applyCallResultAndBill, getDb, recordErrorLog } from '@/lib/server/store';
+import { applyCallResultAndBill, ensureFirestoreHydrated, recordErrorLog } from '@/lib/server/store';
 import { verifyWebhookSignature } from '@/lib/server/voice-provider';
 import type { CallStatus, TranscriptTurn } from '@/types/domain';
 
@@ -50,7 +50,7 @@ export async function POST(req: Request) {
   const providerCallId = String(payload.providerCallId ?? payload.id ?? externalCallId).trim();
   const phone = String(payload.to ?? payload.phone ?? '').replace(/\D/g, '').slice(-10);
 
-  const db = getDb();
+  const db = await ensureFirestoreHydrated();
   const campaign =
     db.campaigns.find((c) => c.id === campaignId || c.providerCampaignId === campaignId) ??
     db.campaigns.find((c) =>

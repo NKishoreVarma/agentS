@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/server/auth';
-import { generateId, getDb, mirrorDocToFirestore, saveDb } from '@/lib/server/store';
+import { ensureFirestoreHydrated, generateId, mirrorDocToFirestore, saveDb } from '@/lib/server/store';
 import { COLLECTIONS } from '@/lib/firebase/admin';
 import type { TopicConfig, TopicFieldDefinition } from '@/types/domain';
 
@@ -18,7 +18,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'MISSING_FIELDS' }, { status: 400 });
     }
 
-    const db = getDb();
+    const db = await ensureFirestoreHydrated();
     const client = db.clients.find((c) => c.id === clientId);
     if (!client) return NextResponse.json({ error: 'CLIENT_NOT_FOUND' }, { status: 404 });
 

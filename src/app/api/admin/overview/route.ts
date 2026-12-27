@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/server/auth';
-import { getDb, toSafeClient } from '@/lib/server/store';
+import { ensureFirestoreHydrated, toSafeClient } from '@/lib/server/store';
 import { isFirestoreAdminConfigured } from '@/lib/firebase/admin';
 
 export async function GET() {
@@ -9,7 +9,7 @@ export async function GET() {
     return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
   }
 
-  const db = getDb();
+  const db = await ensureFirestoreHydrated();
   const providerCostPerMin = db.settings.providerCostPerMinInr;
 
   // Aggregate usage, revenue (client charges), upstream cost, and margin per client

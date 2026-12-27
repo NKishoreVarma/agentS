@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/server/auth';
-import { createClientWithTopic, getDb, toSafeClient } from '@/lib/server/store';
+import { createClientWithTopic, ensureFirestoreHydrated, toSafeClient } from '@/lib/server/store';
 import type { CallLanguage, TopicFieldDefinition } from '@/types/domain';
 
 export async function POST(req: Request) {
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'MISSING_FIELDS' }, { status: 400 });
     }
 
-    const db = getDb();
+    const db = await ensureFirestoreHydrated();
     if (
       loginId === db.adminAccount.loginId.toLowerCase() ||
       db.clients.some((c) => c.loginId.toLowerCase() === loginId)

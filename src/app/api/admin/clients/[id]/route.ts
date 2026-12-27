@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSessionUser, hashPassword } from '@/lib/server/auth';
 import {
   appendWalletLedgerEntry,
-  getDb,
+  ensureFirestoreHydrated,
   mirrorDocToFirestore,
   saveDb,
   toSafeClient,
@@ -20,7 +20,7 @@ export async function PATCH(
   }
 
   const { id } = await context.params;
-  const db = getDb();
+  const db = await ensureFirestoreHydrated();
   const client = db.clients.find((c) => c.id === id);
   if (!client) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
 

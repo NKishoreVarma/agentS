@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/server/auth';
-import { getDb, mirrorDocToFirestore, saveDb } from '@/lib/server/store';
+import { ensureFirestoreHydrated, mirrorDocToFirestore, saveDb } from '@/lib/server/store';
 import { COLLECTIONS } from '@/lib/firebase/admin';
 import type { TopicFieldDefinition } from '@/types/domain';
 
@@ -14,7 +14,7 @@ export async function PATCH(
   }
 
   const { id } = await context.params;
-  const db = getDb();
+  const db = await ensureFirestoreHydrated();
   const topic = db.topics.find((t) => t.id === id);
   if (!topic) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
 

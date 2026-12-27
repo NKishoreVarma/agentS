@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/server/auth';
-import { getDb, mirrorDocToFirestore, saveDb } from '@/lib/server/store';
+import { ensureFirestoreHydrated, mirrorDocToFirestore, saveDb } from '@/lib/server/store';
 import { COLLECTIONS } from '@/lib/firebase/admin';
 
 export async function GET() {
@@ -8,7 +8,7 @@ export async function GET() {
   if (!user || user.role !== 'admin') {
     return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
   }
-  const db = getDb();
+  const db = await ensureFirestoreHydrated();
   return NextResponse.json({ settings: db.settings });
 }
 
@@ -20,7 +20,7 @@ export async function PATCH(req: Request) {
 
   try {
     const body = await req.json();
-    const db = getDb();
+    const db = await ensureFirestoreHydrated();
     if (typeof body.providerCostPerMinInr === 'number' && body.providerCostPerMinInr >= 0) {
       db.settings.providerCostPerMinInr = Number(body.providerCostPerMinInr.toFixed(2));
     }

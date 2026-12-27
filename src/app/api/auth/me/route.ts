@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/server/auth';
-import { getDb, toSafeClient } from '@/lib/server/store';
+import { ensureFirestoreHydrated, toSafeClient } from '@/lib/server/store';
 
 export async function GET() {
   const user = await getSessionUser();
@@ -8,7 +8,7 @@ export async function GET() {
     return NextResponse.json({ user: null, client: null, topics: [], transactions: [] }, { status: 200 });
   }
 
-  const db = getDb();
+  const db = await ensureFirestoreHydrated();
   if (user.role === 'admin') {
     return NextResponse.json({
       user,
