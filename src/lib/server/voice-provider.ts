@@ -336,16 +336,35 @@ class LiveVoiceProvider implements VoiceProviderAdapter {
   private getConfig() {
     const apiKey = process.env.VOICE_PROVIDER_API_KEY;
     const baseUrl = process.env.VOICE_PROVIDER_BASE_URL;
-    if (!apiKey || !baseUrl) {
-      throw new Error('Server voice engine credentials are not configured.');
+    const orgId = process.env.VOICE_PROVIDER_ORG_ID;
+    const workspaceId = process.env.VOICE_PROVIDER_WORKSPACE_ID;
+    const appId = process.env.VOICE_PROVIDER_APP_ID;
+    const appVersion = Number(process.env.VOICE_PROVIDER_APP_VERSION || 1);
+    const deploymentId = process.env.VOICE_PROVIDER_DEPLOYMENT_ID;
+    const connectionId = process.env.VOICE_PROVIDER_CONNECTION_ID;
+    const fromNumber = process.env.VOICE_PROVIDER_FROM_NUMBER;
+
+    if (!apiKey) {
+      throw new Error('Server voice engine API key is not configured.');
     }
+
+    const webhookBase = process.env.APP_BASE_URL?.replace(/\/$/, '');
+    const webhookUrl =
+      webhookBase && webhookBase.startsWith('https://')
+        ? `${webhookBase}/api/webhooks/voice-result`
+        : undefined;
+
     return {
       apiKey,
-      baseUrl: baseUrl.replace(/\/$/, ''),
-      fromNumber: process.env.VOICE_PROVIDER_FROM_NUMBER,
-      webhookUrl: process.env.APP_BASE_URL
-        ? `${process.env.APP_BASE_URL.replace(/\/$/, '')}/api/webhooks/voice-result`
-        : undefined,
+      baseUrl: baseUrl ? baseUrl.replace(/\/$/, '') : '',
+      orgId,
+      workspaceId,
+      appId,
+      appVersion,
+      deploymentId,
+      connectionId,
+      fromNumber,
+      webhookUrl,
     };
   }
 
@@ -355,22 +374,26 @@ class LiveVoiceProvider implements VoiceProviderAdapter {
     topic: TopicConfig;
     metadata: Record<string, string>;
   }): Promise<string | null> {
-    const { apiKey, baseUrl, fromNumber, webhookUrl } = this.getConfig();
-    const res = await fetch(`${baseUrl}/campaigns`, {
+    const cfg = this.getConfig();
+    if (!cfg.baseUrl || (cfg.orgId && cfg.workspaceId)) {
+      // Instant outbound dispatches per call; no separate campaign endpoint required.
+      return params.campaignId;
+    }
+    const res = await fetch(`${cfg.baseUrl}/campaigns`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
+        Authorization: `Bearer ${cfg.apiKey}`,
       },
       body: JSON.stringify({
         externalId: params.campaignId,
         name: params.name,
-        from: fromNumber,
+        from: cfg.fromNumber,
         voice: resolveUpstreamVoice(params.topic.voiceId),
         script: params.topic.script,
         metadata: params.metadata,
         captureFields: params.topic.fields.map((f) => f.key),
-        webhookUrl,
+        webhookUrl: cfg.webhookUrl,
       }),
     });
     if (!res.ok) {
@@ -381,18 +404,84 @@ class LiveVoiceProvider implements VoiceProviderAdapter {
   }
 
   async placeCall(input: OutboundCallRequest): Promise<OutboundCallResult> {
-    const { apiKey, baseUrl, fromNumber, webhookUrl } = this.getConfig();
-    const response = await fetch(`${baseUrl}/calls`, {
+    const cfg = this.getConfig();
+
+    // Instant Outbound API format (uses org/workspace/app/connection IDs from server env)
+    if (cfg.baseUrl && cfg.orgId && cfg.workspaceId && cfg.appId && cfg.connectionId && cfg.fromNumber) {
+      const endpoint = `${cfg.baseUrl}/api/outbounds/v1/orgs/${encodeURIComponent(cfg.orgId)}/workspaces/${encodeURIComponent(cfg.workspaceId)}/outbounds`;
+
+      const body: Record<string, unknown> = {
+        app_config: {
+          app_id: cfg.appId,
+          app_version: cfg.appVersion,
+          app_type: 'agent',
+          ...(cfg.deploymentId ? { deployment_id: cfg.deploymentId } : {}),
+          connection_config: {
+            connection_id: cfg.connectionId,
+            agent_phone_number: cfg.fromNumber,
+          },
+          agent_variables: {
+            external_call_id: input.callId,
+            campaign_id: input.campaignId,
+            name: input.contactName,
+            farmer_name: input.contactName,
+            language: input.language,
+            seed_line: input.seedLine || input.metadata.seedLine || '',
+            available_date: input.availableDate || input.metadata.availableDate || '',
+            ...input.metadata,
+          },
+        },
+        user_config: {
+          user_phone_number: `+91${input.phone}`,
+        },
+      };
+
+      if (cfg.webhookUrl) {
+        body.webhook_config = {
+          url: cfg.webhookUrl,
+        };
+      }
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-API-Key': cfg.apiKey,
+        },
+        body: JSON.stringify(body),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Outbound voice dispatch failed (${response.status})`);
+      }
+
+      const data = await response.json();
+      return {
+        providerCallId: String(data.id || data.outbound_id || data.call_id || input.callId),
+        callStatus: 'calling',
+        durationSeconds: 0,
+        extractedFields: {},
+        transcript: [],
+        recordingUrl: null,
+        pendingWebhook: true,
+      };
+    }
+
+    if (!cfg.baseUrl) {
+      throw new Error('Server voice engine identifiers are incomplete in environment config.');
+    }
+
+    const response = await fetch(`${cfg.baseUrl}/calls`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
+        Authorization: `Bearer ${cfg.apiKey}`,
       },
       body: JSON.stringify({
         externalCallId: input.callId,
         campaignId: input.providerCampaignId || input.campaignId,
         to: `+91${input.phone}`,
-        from: fromNumber,
+        from: cfg.fromNumber,
         language: input.language,
         voice: resolveUpstreamVoice(input.voiceId),
         script: input.topic.script,
@@ -403,7 +492,7 @@ class LiveVoiceProvider implements VoiceProviderAdapter {
           ...input.metadata,
         },
         captureFields: input.topic.fields.map((f) => f.key),
-        webhookUrl,
+        webhookUrl: cfg.webhookUrl,
       }),
     });
 
