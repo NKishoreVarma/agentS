@@ -84,6 +84,7 @@
 
   --accent: #38bdf8;
   --accent-hover: #7dd3fc;
+  --accent-text: #04101f;
   --accent-soft: rgba(56, 189, 248, 0.14);
 
   /* Spacing scale */
@@ -167,6 +168,7 @@
 
   --accent: #1d6496;
   --accent-hover: #154e78;
+  --accent-text: #ffffff;
   --accent-soft: rgba(29, 100, 150, 0.12);
 
   --shadow-xs: 0 1px 0 rgba(13, 31, 51, 0.05);
@@ -567,6 +569,92 @@ html[lang="te"] body {
 
 [data-theme="light"] .sa-table-wrap {
   background: rgba(255, 255, 255, 0.55);
+}
+
+/* ============================================================================
+   Clean Neutral Dashboard Shell (no artwork backdrop / no grain)
+   Applies ONLY to /dashboard, /campaigns*, /results, /settings, /admin.
+   Keeps / and /login rich editorial backdrops untouched.
+   ============================================================================ */
+.sa-dashboard-shell {
+  --bg: #0c0f15;
+  --surface: #131720;
+  --surface-elevated: #181d29;
+  --surface-muted: #1b2130;
+  --surface-hover: #22293a;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --specular: none;
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.32), 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.36);
+  --primary: #f3f5f8;
+  --primary-hover: #e2e8f0;
+  --primary-text: #0f172a;
+  --accent: #38bdf8;
+  --accent-hover: #7dd3fc;
+  --accent-text: #04101f;
+}
+
+[data-theme="light"] .sa-dashboard-shell {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-muted: #f2f4f7;
+  --surface-hover: #eaecef;
+  --border: #e4e7ec;
+  --border-strong: #d0d5dd;
+  --specular: none;
+  --text: #101828;
+  --text-secondary: #344054;
+  --text-muted: #667085;
+  --text-inverse: #ffffff;
+  --primary: #0f172a;
+  --primary-hover: #1e293b;
+  --primary-soft: #eef2f6;
+  --primary-text: #ffffff;
+  --accent: #0f5f7a;
+  --accent-hover: #0b4a60;
+  --accent-text: #ffffff;
+  --accent-soft: rgba(15, 95, 122, 0.08);
+  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.05), 0 1px 2px rgba(16, 24, 40, 0.03);
+  --shadow-md: 0 4px 14px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.04);
+  --shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.1);
+}
+
+.sa-dashboard-shell .sa-card {
+  background: var(--surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.sa-dashboard-shell .sa-card-elevated {
+  background: var(--surface-elevated);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.sa-dashboard-shell .sa-table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.sa-dashboard-shell .sa-table thead th {
+  background: var(--surface-muted);
+  padding: 0.65rem 0.72rem;
+  white-space: nowrap;
+}
+
+.sa-dashboard-shell .sa-table tbody td {
+  padding: 0.72rem 0.72rem;
 }
 
 .sa-table {

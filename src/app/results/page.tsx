@@ -314,7 +314,7 @@ export default function ResultsPage() {
                       {filtered.map((row) => (
                         <tr key={`${row.campaign.id}-${row.contact.id}`}>
                           <td className="font-semibold text-[var(--text)]">{row.contact.name}</td>
-                          <td className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
+                          <td className="font-mono text-xs tabular-nums whitespace-nowrap text-[var(--text-secondary)]">
                             {formatPhoneDisplay(row.contact.phone)}
                           </td>
                           <td>

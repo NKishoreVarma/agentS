@@ -15,7 +15,6 @@ import {
   Wallet,
 } from 'lucide-react';
 import { BrandMark } from './BrandMark';
-import { CosmicBackdrop } from './CosmicBackdrop';
 import { ScaleLogo } from './ScaleLogo';
 import { LanguageSwitch, ThemeToggle } from './TopBarControls';
 import { useAuth } from './AuthProvider';
@@ -55,9 +54,8 @@ export function AppShell({
 
   if (loading || !user || (requireRole && user.role !== requireRole)) {
     return (
-      <div className="relative isolate min-h-screen flex flex-col items-center justify-center gap-3">
-        <CosmicBackdrop intensity="app" />
-        <div className="relative z-10 flex flex-col items-center gap-3">
+      <div className="sa-dashboard-shell min-h-screen flex flex-col items-center justify-center gap-3 bg-[var(--bg)] text-[var(--text)]">
+        <div className="flex flex-col items-center gap-3">
           <BrandMark size="md" />
           <div className="inline-flex items-center gap-2 text-xs font-medium text-[var(--text-muted)]">
             <Loader2 className="h-4 w-4 animate-spin text-[var(--accent)]" />
@@ -126,18 +124,12 @@ export function AppShell({
   };
 
   return (
-    <div className="relative isolate min-h-screen flex">
-      <CosmicBackdrop intensity="app" />
-
-      {/* Desktop Left Frosted Glass Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 z-30 bg-[var(--surface)] backdrop-blur-2xl border-r border-[var(--border)] shadow-[var(--specular)]">
-        <div className="h-[78px] px-4 flex items-center gap-2.5 border-b border-[var(--border)] overflow-visible">
-          <div className="relative flex items-center justify-center shrink-0">
-            <span
-              className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.28)_0%,rgba(253,186,116,0.1)_60%,transparent_78%)] blur-md scale-125"
-              aria-hidden="true"
-            />
-            <ScaleLogo size={52} />
+    <div className="sa-dashboard-shell min-h-screen flex bg-[var(--bg)] text-[var(--text)]">
+      {/* Desktop Left Clean Neutral Sidebar */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 z-30 bg-[var(--surface)] border-r border-[var(--border)]">
+        <div className="h-[72px] px-4 flex items-center gap-2.5 border-b border-[var(--border)] overflow-visible">
+          <div className="flex items-center justify-center shrink-0">
+            <ScaleLogo size={46} />
           </div>
           <Link
             href={user.role === 'admin' ? '/admin' : '/dashboard'}
@@ -148,7 +140,7 @@ export function AppShell({
           </Link>
         </div>
 
-        <div className="px-4 py-4 flex-1 flex flex-col gap-1.5 overflow-y-auto">
+        <div className="px-3.5 py-4 flex-1 flex flex-col gap-1 overflow-y-auto">
           <div className="px-2 pb-2">
             <Badge tone={user.role === 'admin' ? 'coral' : 'teal'}>
               {user.role === 'admin'
@@ -166,9 +158,9 @@ export function AppShell({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-[var(--radius-full)] text-sm font-medium transition-all ${
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-sm)] text-sm font-medium transition-colors ${
                   active
-                    ? 'bg-[var(--primary)] text-[var(--primary-text)] shadow-[0_6px_20px_rgba(0,0,0,0.22)] font-semibold'
+                    ? 'bg-[var(--primary)] text-[var(--primary-text)] font-semibold'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
                 }`}
               >
@@ -180,7 +172,7 @@ export function AppShell({
         </div>
 
         {/* Footer user card */}
-        <div className="p-4 border-t border-[var(--border)]">
+        <div className="p-3.5 border-t border-[var(--border)]">
           <div className="p-3 rounded-[var(--radius-md)] bg-[var(--surface-muted)] border border-[var(--border)] flex items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="text-xs font-semibold text-[var(--text)] truncate">
@@ -204,13 +196,13 @@ export function AppShell({
       </aside>
 
       {/* Main Content Area */}
-      <div className="relative z-10 flex-1 flex flex-col min-w-0 lg:pl-64">
-        {/* Floating Frosted Glass Top Bar */}
-        <header className="sticky top-0 z-20 px-3 sm:px-6 lg:px-8 pt-2.5 pb-1.5">
-          <div className="h-[58px] sm:h-[62px] pl-2.5 pr-2.5 sm:px-5 rounded-[var(--radius-full)] bg-[var(--surface)] backdrop-blur-2xl border border-[var(--border-strong)] shadow-[var(--specular),var(--shadow-sm)] flex items-center justify-between gap-2 max-w-6xl mx-auto overflow-visible">
+      <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
+        {/* Clean Neutral Sticky Top Bar */}
+        <header className="sticky top-0 z-20 bg-[var(--surface)]/95 backdrop-blur-sm border-b border-[var(--border)]">
+          <div className="h-[60px] px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 max-w-6xl mx-auto">
             <div className="flex items-center gap-2 min-w-0 shrink-0">
               <div className="lg:hidden flex items-center gap-1.5 shrink-0">
-                <ScaleLogo size={40} className="-my-1" />
+                <ScaleLogo size={38} className="-my-1" />
                 <Link
                   href={user.role === 'admin' ? '/admin' : '/dashboard'}
                   aria-label="Scale Agent"
@@ -221,7 +213,7 @@ export function AppShell({
                 </Link>
               </div>
               <div className="hidden lg:flex items-center gap-2 text-sm font-medium text-[var(--text)] truncate">
-                <span className="h-2 w-2 rounded-full bg-[var(--accent)] shadow-[0_0_10px_var(--accent)]" aria-hidden="true" />
+                <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
                 <span className="truncate">{user.displayName}</span>
               </div>
             </div>
@@ -258,14 +250,14 @@ export function AppShell({
         </header>
 
         {/* Page Body (respects iOS bottom home indicator safe area) */}
-        <main className="flex-1 w-full max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-7 pb-[calc(88px+env(safe-area-inset-bottom,0px))] lg:pb-12">
+        <main className="flex-1 w-full max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-8 pb-[calc(88px+env(safe-area-inset-bottom,0px))] lg:pb-12">
           {children}
         </main>
       </div>
 
-      {/* Mobile Bottom Frosted Glass Navigation Bar */}
+      {/* Mobile Bottom Navigation Bar */}
       <nav
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--surface-elevated)] backdrop-blur-2xl border-t border-[var(--border)] flex items-stretch justify-around px-1"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--surface)] border-t border-[var(--border)] flex items-stretch justify-around px-1"
         style={{
           height: 'calc(62px + env(safe-area-inset-bottom, 0px))',
           paddingBottom: 'env(safe-area-inset-bottom, 0px)',
@@ -285,7 +277,7 @@ export function AppShell({
             >
               {active ? (
                 <span
-                  className="absolute top-0 inset-x-3 h-[2px] bg-[var(--accent)] rounded-b-full shadow-[0_0_8px_var(--accent)]"
+                  className="absolute top-0 inset-x-3 h-[2px] bg-[var(--accent)] rounded-b-full"
                   aria-hidden="true"
                 />
               ) : null}

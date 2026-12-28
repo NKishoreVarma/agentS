@@ -449,7 +449,7 @@ export default function LiveCampaignPage({ params }: { params: Promise<{ id: str
                     return (
                       <tr key={cnt.id} className={isActive ? 'bg-[var(--primary-soft)]/50' : ''}>
                         <td className="font-semibold text-[var(--text)]">{cnt.name}</td>
-                        <td className="tabular-nums text-[var(--text-secondary)]">
+                        <td className="tabular-nums whitespace-nowrap text-[var(--text-secondary)]">
                           {formatPhoneDisplay(cnt.phone)}
                         </td>
                         <td>{LANGUAGE_BY_CODE[cnt.language]?.nativeName || cnt.language}</td>
