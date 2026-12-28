@@ -116,6 +116,10 @@ export default function AdminDashboardPage() {
   // Modals
   const [showAddClient, setShowAddClient] = useState(false);
   const [showAddTopic, setShowAddTopic] = useState(false);
+  const [showDeleteClient, setShowDeleteClient] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deletingClient, setDeletingClient] = useState(false);
   const [saving, setSaving] = useState(false);
   const [clientFormError, setClientFormError] = useState<string | null>(null);
   const [topicFormError, setTopicFormError] = useState<string | null>(null);
@@ -334,6 +338,53 @@ export default function AdminDashboardPage() {
     if (res.ok && data.client) {
       setClients((prev) => prev.map((c) => (c.id === data.client.id ? data.client : c)));
       showToast(data.client.active ? 'Client activated' : 'Client paused');
+    }
+  };
+
+  const handleDeleteClient = async () => {
+    if (!selectedClient) return;
+    if (deleteConfirmText.trim().toUpperCase() !== 'DELETE') {
+      setDeleteError('Type DELETE to confirm permanent removal.');
+      return;
+    }
+
+    setDeletingClient(true);
+    setDeleteError(null);
+    const removedId = selectedClient.id;
+    const removedName = selectedClient.companyName;
+
+    try {
+      const res = await fetch(`/api/admin/clients/${encodeURIComponent(removedId)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (data.error === 'FORBIDDEN') {
+          setDeleteError('Your admin session expired. Please sign in again.');
+        } else if (data.error === 'NOT_FOUND') {
+          setDeleteError('This client was already deleted.');
+        } else {
+          setDeleteError('Could not delete client. Please try again.');
+        }
+        return;
+      }
+
+      const remaining = clients.filter((c) => c.id !== removedId);
+      setClients(remaining);
+      setTopics((prev) => prev.filter((tp) => tp.clientId !== removedId));
+      setCampaigns((prev) => prev.filter((cp) => cp.clientId !== removedId));
+      setUsageByClient((prev) => prev.filter((row) => row.clientId !== removedId));
+      setSelectedClientId(remaining[0]?.id ?? '');
+      setSelectedTopicId('');
+      setShowDeleteClient(false);
+      setDeleteConfirmText('');
+      setDeleteError(null);
+      showToast(`Deleted "${removedName}"`);
+      void loadOverview();
+    } catch {
+      setDeleteError('Network error while deleting client. Please try again.');
+    } finally {
+      setDeletingClient(false);
     }
   };
 
@@ -839,13 +890,27 @@ export default function AdminDashboardPage() {
                         <span className="font-mono">{selectedClient.loginId}</span>
                       </p>
                     </div>
-                    <Button
-                      variant={selectedClient.active ? 'danger' : 'primary'}
-                      size="sm"
-                      onClick={handleToggleActive}
-                    >
-                      {selectedClient.active ? 'Pause account' : 'Activate account'}
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        variant={selectedClient.active ? 'secondary' : 'primary'}
+                        size="sm"
+                        onClick={handleToggleActive}
+                      >
+                        {selectedClient.active ? 'Pause account' : 'Activate account'}
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        icon={<Trash2 className="h-3.5 w-3.5" />}
+                        onClick={() => {
+                          setDeleteConfirmText('');
+                          setDeleteError(null);
+                          setShowDeleteClient(true);
+                        }}
+                      >
+                        Delete client
+                      </Button>
+                    </div>
                   </CardBody>
                 </Card>
 
@@ -1238,6 +1303,76 @@ export default function AdminDashboardPage() {
             </Button>
             <Button variant="primary" loading={saving} onClick={handleCreateClient}>
               {t.admin.createClientSubmit}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Delete Client Confirmation Modal */}
+      <Modal
+        open={showDeleteClient && Boolean(selectedClient)}
+        onClose={() => {
+          if (deletingClient) return;
+          setShowDeleteClient(false);
+          setDeleteConfirmText('');
+          setDeleteError(null);
+        }}
+        title="Delete client permanently?"
+        subtitle={
+          selectedClient
+            ? `${selectedClient.companyName} · Login ID: ${selectedClient.loginId}`
+            : undefined
+        }
+        maxWidth="max-w-md"
+      >
+        <div className="space-y-4">
+          <div className="p-3.5 rounded-[var(--radius-sm)] bg-[var(--danger-bg)] border border-[var(--danger-border)] text-xs text-[var(--danger-text)] space-y-1.5 leading-relaxed">
+            <p className="font-semibold">This action cannot be undone.</p>
+            <p>
+              This permanently removes the client profile, login account, topics &amp; scripts,
+              contacts, campaigns, and call logs from Firestore. Immutable wallet ledger entries
+              remain preserved for audit history.
+            </p>
+          </div>
+
+          {deleteError ? (
+            <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--danger-bg)] border border-[var(--danger-border)] text-xs font-medium text-[var(--danger-text)]">
+              {deleteError}
+            </div>
+          ) : null}
+
+          <Field label='Type DELETE to confirm'>
+            <Input
+              value={deleteConfirmText}
+              onChange={(e) => {
+                setDeleteConfirmText(e.target.value);
+                if (deleteError) setDeleteError(null);
+              }}
+              placeholder="DELETE"
+              autoComplete="off"
+            />
+          </Field>
+
+          <div className="flex justify-end gap-2 pt-1">
+            <Button
+              variant="ghost"
+              disabled={deletingClient}
+              onClick={() => {
+                setShowDeleteClient(false);
+                setDeleteConfirmText('');
+                setDeleteError(null);
+              }}
+            >
+              {t.cancel}
+            </Button>
+            <Button
+              variant="danger"
+              loading={deletingClient}
+              disabled={deleteConfirmText.trim().toUpperCase() !== 'DELETE'}
+              icon={<Trash2 className="h-3.5 w-3.5" />}
+              onClick={handleDeleteClient}
+            >
+              Delete permanently
             </Button>
           </div>
         </div>

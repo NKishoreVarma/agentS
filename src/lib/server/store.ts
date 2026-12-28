@@ -1072,6 +1072,74 @@ export function recordErrorLog(params: {
   return record;
 }
 
+/**
+ * Permanently deletes a client and all of its owned operational records
+ * (client login user, topics, contacts, campaigns, calls) from memory and
+ * Cloud Firestore using chunked WriteBatch deletes. Never touches admin users
+ * or the append-only wallet_ledger audit collection.
+ */
+export async function deleteClientCascade(clientId: string): Promise<{
+  deleted: boolean;
+  counts: { users: number; topics: number; contacts: number; campaigns: number; calls: number };
+}> {
+  const db = getDb();
+  const target = db.clients.find((c) => c.id === clientId);
+  if (!target) {
+    return {
+      deleted: false,
+      counts: { users: 0, topics: 0, contacts: 0, campaigns: 0, calls: 0 },
+    };
+  }
+
+  const userIds = db.users
+    .filter((u) => u.role === 'client' && u.clientId === clientId)
+    .map((u) => u.id);
+  const topicIds = db.topics.filter((t) => t.clientId === clientId).map((t) => t.id);
+  const contactIds = db.contacts.filter((c) => c.clientId === clientId).map((c) => c.id);
+  const campaignIds = db.campaigns.filter((c) => c.clientId === clientId).map((c) => c.id);
+  const callIds = db.calls.filter((c) => c.clientId === clientId).map((c) => c.id);
+
+  const fsDb = getFirestoreAdmin();
+  if (fsDb) {
+    const refs = [
+      fsDb.collection(COLLECTIONS.clients).doc(clientId),
+      ...userIds.map((docId) => fsDb.collection(COLLECTIONS.users).doc(docId)),
+      ...topicIds.map((docId) => fsDb.collection(COLLECTIONS.topics).doc(docId)),
+      ...contactIds.map((docId) => fsDb.collection(COLLECTIONS.contacts).doc(docId)),
+      ...campaignIds.map((docId) => fsDb.collection(COLLECTIONS.campaigns).doc(docId)),
+      ...callIds.map((docId) => fsDb.collection(COLLECTIONS.calls).doc(docId)),
+    ];
+
+    const CHUNK = 400;
+    for (let i = 0; i < refs.length; i += CHUNK) {
+      const batch = fsDb.batch();
+      for (const ref of refs.slice(i, i + CHUNK)) {
+        batch.delete(ref);
+      }
+      await batch.commit();
+    }
+  }
+
+  db.clients = db.clients.filter((c) => c.id !== clientId);
+  db.users = db.users.filter((u) => !(u.role === 'client' && u.clientId === clientId));
+  db.topics = db.topics.filter((t) => t.clientId !== clientId);
+  db.contacts = db.contacts.filter((c) => c.clientId !== clientId);
+  db.campaigns = db.campaigns.filter((c) => c.clientId !== clientId);
+  db.calls = db.calls.filter((c) => c.clientId !== clientId);
+  saveDb();
+
+  return {
+    deleted: true,
+    counts: {
+      users: userIds.length,
+      topics: topicIds.length,
+      contacts: contactIds.length,
+      campaigns: campaignIds.length,
+      calls: callIds.length,
+    },
+  };
+}
+
 export function createClientWithTopic(params: {
   loginId: string;
   password: string;

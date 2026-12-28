@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSessionUser, hashPassword } from '@/lib/server/auth';
 import {
   appendWalletLedgerEntry,
+  deleteClientCascade,
   ensureFirestoreHydrated,
   mirrorDocToFirestore,
   saveDb,
@@ -98,6 +99,43 @@ export async function PATCH(
         .slice(0, 30),
     });
   } catch {
+    return NextResponse.json({ error: 'SERVER_ERROR' }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  _req: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const user = await getSessionUser();
+  if (!user || user.role !== 'admin') {
+    return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+  }
+
+  const { id } = await context.params;
+  if (!id || !id.trim()) {
+    return NextResponse.json({ error: 'INVALID_CLIENT_ID' }, { status: 400 });
+  }
+
+  try {
+    const db = await ensureFirestoreHydrated({ force: true });
+    const exists = db.clients.some((c) => c.id === id);
+    if (!exists) {
+      return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
+    }
+
+    const result = await deleteClientCascade(id);
+    if (!result.deleted) {
+      return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
+    }
+
+    return NextResponse.json({
+      ok: true,
+      deletedClientId: id,
+      counts: result.counts,
+    });
+  } catch (err) {
+    console.error('[ScaleAgent] Failed to delete client:', err);
     return NextResponse.json({ error: 'SERVER_ERROR' }, { status: 500 });
   }
 }
