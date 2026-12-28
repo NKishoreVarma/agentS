@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { DM_Sans, JetBrains_Mono, Noto_Sans_Telugu } from 'next/font/google';
+import { DM_Sans, Instrument_Serif, JetBrains_Mono, Noto_Sans_Telugu } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { LanguageProvider } from '@/components/LanguageProvider';
@@ -10,6 +10,14 @@ const dmSans = DM_Sans({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-dm-sans',
+  display: 'swap',
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ['latin'],
+  weight: ['400'],
+  style: ['normal', 'italic'],
+  variable: '--font-display-serif',
   display: 'swap',
 });
 
@@ -32,22 +40,22 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f6f5f2' },
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
     { media: '(prefers-color-scheme: dark)', color: '#0f100f' },
   ],
 };
 
 export const metadata: Metadata = {
-  title: 'Scale Agent — Automated Voice Operations',
+  title: 'Scale Agent — Next-Gen AI Voice Operations',
   description:
-    'Operational dashboard for multilingual outbound voice campaigns, live monitoring, and results export.',
+    'Build, launch, and monitor multilingual outbound AI voice campaigns across India in Telugu, English, Hindi, Tamil, Odia, and Bengali.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${dmSans.variable} ${jetbrainsMono.variable} ${notoSansTelugu.variable}`}
+      className={`${dmSans.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable} ${notoSansTelugu.variable}`}
       suppressHydrationWarning
     >
       <body>

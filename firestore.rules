@@ -224,6 +224,20 @@ rules_version = '2';
 //   - createdAt: string (required, ISO 8601)
 //   Access: strictly admin-only read and append-only create; update and delete
 //           unconditionally denied (immutable demo call audit log; zero client access).
+//
+// Collection: demo_requests/{requestId}
+//   - id: string (required, valid ID == requestId, immutable)
+//   - name: string (required, 1..120 chars)
+//   - company: string (required, 1..120 chars)
+//   - sector: string (required, 1..80 chars)
+//   - phone: string (required, 7..20 chars, valid phone format)
+//   - source: string (required, enum: 'public_home')
+//   - createdAt: string (required, ISO 8601, immutable)
+//   Access: strictly admin-only read and delete (contains prospect phone
+//           numbers); create and update unconditionally denied via client SDKs.
+//           All writes go exclusively through Next.js server Admin SDK route
+//           `POST /api/public/demo-request` so unauthenticated browser clients
+//           cannot spam Firestore directly.
 // ===============================================================
 
 service cloud.firestore {
@@ -988,7 +1002,16 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // 12. Default Deny — Block all unmatched paths (including collection groups).
+    // 12. Demo Requests (PII prospect phone): strictly admin-only read and delete.
+    // All writes go exclusively through Next.js server Admin SDK route
+    // POST /api/public/demo-request; client creates and updates are denied.
+    match /demo_requests/{requestId} {
+      allow read: if isAdmin();
+      allow create, update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // 13. Default Deny — Block all unmatched paths (including collection groups).
     match /{document=**} {
       allow read, write: if false;
     }

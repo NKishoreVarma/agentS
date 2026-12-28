@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, Lock } from 'lucide-react';
 import { BrandMark } from '@/components/BrandMark';
@@ -58,7 +59,7 @@ export default function LoginPage() {
       if (data.user?.role === 'admin') {
         router.replace('/admin');
       } else {
-        router.replace('/');
+        router.replace('/dashboard');
       }
     } catch {
       setError(t.login.errorGeneric);
@@ -71,7 +72,9 @@ export default function LoginPage() {
     <div className="min-h-screen flex flex-col bg-[var(--bg)]">
       {/* Clean Production Top Bar */}
       <header className="h-16 px-4 sm:px-8 flex items-center justify-between bg-[var(--surface)] border-b border-[var(--border)]">
-        <BrandMark size="sm" />
+        <Link href="/" className="shrink-0">
+          <BrandMark size="sm" />
+        </Link>
         <div className="flex items-center gap-2.5">
           <LanguageSwitch />
           <ThemeToggle />

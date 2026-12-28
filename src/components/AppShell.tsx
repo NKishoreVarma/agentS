@@ -47,7 +47,7 @@ export function AppShell({
       return;
     }
     if (requireRole && user.role !== requireRole) {
-      router.replace(user.role === 'admin' ? '/admin' : '/');
+      router.replace(user.role === 'admin' ? '/admin' : '/dashboard');
     }
   }, [loading, user, requireRole, router]);
 
@@ -64,7 +64,7 @@ export function AppShell({
   }
 
   const clientNav: NavItem[] = [
-    { href: '/', label: t.nav.home, icon: Home, match: (p) => p === '/' },
+    { href: '/dashboard', label: t.nav.home, icon: Home, match: (p) => p === '/dashboard' },
     {
       href: '/campaigns/new',
       label: t.nav.newCampaign,
@@ -125,7 +125,7 @@ export function AppShell({
       {/* Desktop Left Sidebar */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 z-30 bg-[var(--surface)] border-r border-[var(--border)]">
         <div className="h-16 px-5 flex items-center justify-between border-b border-[var(--border)]">
-          <Link href={user.role === 'admin' ? '/admin' : '/'}>
+          <Link href={user.role === 'admin' ? '/admin' : '/dashboard'}>
             <BrandMark size="sm" />
           </Link>
         </div>
@@ -191,7 +191,7 @@ export function AppShell({
         <header className="sticky top-0 z-20 h-14 sm:h-16 px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 bg-[var(--surface)]/95 backdrop-blur-sm border-b border-[var(--border)]">
           <div className="flex items-center gap-2 min-w-0 shrink-0">
             <div className="lg:hidden">
-              <Link href={user.role === 'admin' ? '/admin' : '/'} aria-label="Scale Agent">
+              <Link href={user.role === 'admin' ? '/admin' : '/dashboard'} aria-label="Scale Agent">
                 <span className="sm:hidden">
                   <BrandLogoTile size="sm" />
                 </span>

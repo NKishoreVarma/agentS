@@ -204,8 +204,61 @@ html[lang="te"] body {
   font-family: var(--font-mono-data);
 }
 
+.font-display {
+  font-family: var(--font-display-serif), Georgia, serif;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Smooth logo marquee & acoustic wave animations for public home */
+@keyframes marqueeScroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 32s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@keyframes orbBreathe {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.07);
+    opacity: 1;
+  }
+}
+
+.animate-orb {
+  animation: orbBreathe 4.2s ease-in-out infinite;
+}
+
+@keyframes waveBar {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-wave-bar {
+  transform-origin: center;
+  animation: waveBar 1.15s ease-in-out infinite;
 }
 
 :focus-visible {

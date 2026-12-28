@@ -4,13 +4,23 @@
  * expressing both upward scale and voice signal density. Works crisply
  * from 16px favicon to full header scale in monochrome.
  */
-export function BrandLogoTile({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
+export function BrandLogoTile({
+  size = 'md',
+  tone = 'auto',
+}: {
+  size?: 'sm' | 'md' | 'lg';
+  tone?: 'auto' | 'light';
+}) {
   const dim = size === 'sm' ? 'h-8 w-8 rounded-[7px]' : size === 'lg' ? 'h-12 w-12 rounded-[10px]' : 'h-9 w-9 rounded-[8px]';
   const svgDim = size === 'sm' ? 'h-[18px] w-[18px]' : size === 'lg' ? 'h-7 w-7' : 'h-5 w-5';
+  const colors =
+    tone === 'light'
+      ? 'bg-[#141413] text-[#f6f5f2]'
+      : 'bg-[#141413] dark:bg-[#f3f3ef] text-[#f6f5f2] dark:text-[#141413]';
 
   return (
     <div
-      className={`${dim} bg-[#141413] dark:bg-[#f3f3ef] text-[#f6f5f2] dark:text-[#141413] flex items-center justify-center shrink-0`}
+      className={`${dim} ${colors} flex items-center justify-center shrink-0`}
       aria-hidden="true"
     >
       <svg
@@ -28,16 +38,24 @@ export function BrandLogoTile({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
   );
 }
 
-export function BrandMark({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
+export function BrandMark({
+  size = 'md',
+  tone = 'auto',
+}: {
+  size?: 'sm' | 'md' | 'lg';
+  tone?: 'auto' | 'light';
+}) {
   const textDims =
     size === 'sm' ? 'text-[15px]' : size === 'lg' ? 'text-[22px]' : 'text-[17px]';
+  const primaryText = tone === 'light' ? 'text-[#141413]' : 'text-[var(--text)]';
+  const mutedText = tone === 'light' ? 'text-[#66645d]' : 'text-[var(--text-muted)]';
 
   return (
     <div className="inline-flex items-center gap-2.5 select-none shrink-0">
-      <BrandLogoTile size={size} />
+      <BrandLogoTile size={size} tone={tone} />
       <span className={`${textDims} leading-none tracking-[-0.03em] whitespace-nowrap`}>
-        <span className="font-bold text-[var(--text)]">Scale</span>
-        <span className="font-medium text-[var(--text-muted)] ml-[2px]">Agent</span>
+        <span className={`font-bold ${primaryText}`}>Scale</span>
+        <span className={`font-medium ${mutedText} ml-[2px]`}>Agent</span>
       </span>
     </div>
   );
