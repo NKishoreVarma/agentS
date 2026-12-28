@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, Lock } from 'lucide-react';
 import { BrandMark } from '@/components/BrandMark';
+import { CosmicBackdrop } from '@/components/CosmicBackdrop';
 import { LanguageSwitch, ThemeToggle } from '@/components/TopBarControls';
 import { useLanguage } from '@/components/LanguageProvider';
 import { useAuth } from '@/components/AuthProvider';
@@ -69,45 +70,64 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg)]">
-      {/* Clean Production Top Bar */}
-      <header className="h-16 px-4 sm:px-8 flex items-center justify-between bg-[var(--surface)] border-b border-[var(--border)]">
-        <Link href="/" className="shrink-0">
-          <BrandMark size="sm" />
-        </Link>
-        <div className="flex items-center gap-2.5">
-          <LanguageSwitch />
-          <ThemeToggle />
+    <div className="relative isolate min-h-screen flex flex-col">
+      <CosmicBackdrop intensity="login" />
+
+      {/* Floating Glass Pill Top Bar (matching public home) */}
+      <header className="relative z-20 px-3 sm:px-6 pt-3 pb-2">
+        <div className="max-w-5xl mx-auto h-[60px] px-4 sm:px-5 rounded-[var(--radius-full)] bg-[var(--surface)] backdrop-blur-2xl border border-[var(--border)] shadow-[var(--specular),var(--shadow-sm)] flex items-center justify-between gap-3">
+          <Link href="/" className="shrink-0">
+            <BrandMark size="sm" />
+          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/"
+              className="hidden sm:inline-flex items-center h-9 px-3.5 rounded-full text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
+            >
+              Home
+            </Link>
+            <LanguageSwitch />
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-8">
-        <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
-          {/* Flat Architectural Left Panel */}
-          <section className="hidden lg:flex lg:col-span-5 flex-col justify-between p-9 bg-[#141413] text-[#f3f3ef]">
-            <div className="space-y-5">
-              <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#86efac]">
+      <main className="relative z-10 flex-1 flex items-center justify-center p-4 sm:p-8">
+        <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-[var(--radius-xl)] border border-[var(--border-strong)] bg-[var(--surface)] backdrop-blur-2xl shadow-[var(--specular),var(--shadow-lg)] overflow-hidden">
+          {/* Editorial Textured Prism Left Panel */}
+          <section className="relative hidden lg:flex lg:col-span-5 flex-col justify-between p-9 border-r border-[var(--border)] bg-gradient-to-br from-[#060b16]/85 via-[#0a1830]/65 to-[#0b0e16]/88 text-[#f5f7fb] overflow-hidden">
+            <div
+              className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-[#38bdf8]/20 blur-3xl"
+              aria-hidden="true"
+            />
+            <div
+              className="pointer-events-none absolute -left-20 bottom-6 h-52 w-52 rounded-full bg-[#fdba74]/16 blur-3xl"
+              aria-hidden="true"
+            />
+            <div className="relative z-10 space-y-5">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/8 border border-white/14 font-mono text-[10px] uppercase tracking-[0.16em] text-[#bae6fd]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#38bdf8]" />
                 {t.brand} &middot; Operations
               </div>
-              <h1 className="text-[28px] font-semibold leading-[1.18] tracking-tight text-white">
+              <h1 className="font-display text-[38px] leading-[1.06] tracking-[-0.02em] text-white">
                 {t.login.heroTitle}
               </h1>
-              <p className="text-sm leading-relaxed text-[#bab8ae]">
+              <p className="text-sm leading-relaxed text-[#cbd5e1]">
                 {t.login.heroSubtitle}
               </p>
             </div>
 
-            <div className="pt-8 mt-8 border-t border-white/12 space-y-3">
+            <div className="relative z-10 pt-8 mt-8 border-t border-white/12 space-y-3">
               {[
                 { k: 'LANGUAGES', v: 'Telugu · English · Hindi · Tamil · Odia · Bengali' },
                 { k: 'BILLING', v: 'Connected minutes · Prepaid INR ledger' },
                 { k: 'OUTPUT', v: 'Structured rows · Audio · Transcript · Excel' },
               ].map((item) => (
                 <div key={item.k} className="space-y-0.5">
-                  <div className="font-mono text-[10px] tracking-[0.14em] text-[#8d8b81]">
+                  <div className="font-mono text-[10px] tracking-[0.14em] text-[#7dd3fc]">
                     {item.k}
                   </div>
-                  <div className="text-xs font-medium text-[#e9e8e2]">{item.v}</div>
+                  <div className="text-xs font-medium text-[#e2e8f0]">{item.v}</div>
                 </div>
               ))}
             </div>
@@ -117,7 +137,7 @@ export default function LoginPage() {
           <section className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-center">
             <div className="w-full max-w-sm mx-auto space-y-6">
               <div className="space-y-1.5">
-                <h2 className="text-xl font-bold tracking-tight text-[var(--text)]">
+                <h2 className="font-display text-3xl tracking-[-0.02em] text-[var(--text)]">
                   {t.login.title}
                 </h2>
                 <p className="text-sm text-[var(--text-muted)] leading-relaxed">

@@ -40,8 +40,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#0f100f' },
+    { media: '(prefers-color-scheme: dark)', color: '#05080f' },
+    { media: '(prefers-color-scheme: light)', color: '#eef2f7' },
   ],
 };
 
@@ -55,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
+      data-theme="dark"
       className={`${dmSans.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable} ${notoSansTelugu.variable}`}
       suppressHydrationWarning
     >

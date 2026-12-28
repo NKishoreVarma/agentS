@@ -18,12 +18,15 @@ import {
   Play,
   Plus,
   ShieldCheck,
+  Sparkles,
   Upload,
   Wallet,
   X,
 } from 'lucide-react';
 import { BrandMark } from './BrandMark';
+import { CosmicBackdrop } from './CosmicBackdrop';
 import { useAuth } from './AuthProvider';
+import { ThemeToggle } from './TopBarControls';
 
 const PERSONAS = [
   {
@@ -31,9 +34,8 @@ const PERSONAS = [
     name: 'Ananya',
     role: 'Aquaculture',
     title: 'Seed availability & booking',
-    subtitle: 'Hatchery outbound calls in Telugu, Hindi, Tamil, Odia & Bengali.',
-    accent: 'from-[#0f2f28] via-[#134e3a] to-[#0b1f1a]',
-    badgeBg: 'bg-[#dcfce7] text-[#14532d]',
+    subtitle: 'Telugu, Hindi, Tamil, Odia & Bengali calls.',
+    accent: 'from-[#061830]/88 via-[#0a2344]/72 to-[#070b14]/92',
     initials: 'AN',
     langTag: 'తెలుగు',
     transcript: [
@@ -47,9 +49,8 @@ const PERSONAS = [
     name: 'Kavya',
     role: 'Healthcare',
     title: 'Appointment confirmation',
-    subtitle: 'Automated clinic reminders with slot confirmation and rescheduling.',
-    accent: 'from-[#102536] via-[#163d57] to-[#0a1824]',
-    badgeBg: 'bg-[#dbeafe] text-[#1e40af]',
+    subtitle: 'Clinic reminders, slots & rescheduling.',
+    accent: 'from-[#081c2e]/88 via-[#0f304d]/72 to-[#070b14]/92',
     initials: 'KV',
     langTag: 'English',
     transcript: [
@@ -63,9 +64,8 @@ const PERSONAS = [
     name: 'Arjun',
     role: 'Real Estate',
     title: 'Weekend site visit booking',
-    subtitle: 'Qualify residential leads, budget range, and preferred visit dates.',
-    accent: 'from-[#221d18] via-[#3d3024] to-[#14110e]',
-    badgeBg: 'bg-[#fef3c7] text-[#92400e]',
+    subtitle: 'Qualify buyers, budgets & visit dates.',
+    accent: 'from-[#1f160e]/88 via-[#312116]/72 to-[#070b14]/92',
     initials: 'AJ',
     langTag: 'हिन्दी',
     transcript: [
@@ -79,9 +79,8 @@ const PERSONAS = [
     name: 'Vikram',
     role: 'Auto Service',
     title: 'Service reminder & pickup',
-    subtitle: 'Schedule periodic service bookings with complimentary pickup slots.',
-    accent: 'from-[#1b2029] via-[#2c3545] to-[#11151b]',
-    badgeBg: 'bg-[#e2e8f0] text-[#0f172a]',
+    subtitle: 'Periodic bookings with free pickup slots.',
+    accent: 'from-[#0c1424]/88 via-[#192842]/72 to-[#070b14]/92',
     initials: 'VK',
     langTag: 'தமிழ்',
     transcript: [
@@ -106,21 +105,21 @@ const SECTORS = [
 const STACK_STEPS = [
   {
     key: 'perception',
-    num: '1',
+    num: '01',
     title: 'Speech perception',
     desc: 'Understands natural regional speech, pauses, and mid-sentence replies across noisy mobile lines.',
     pills: ['Telugu & 5 more', 'Turn-taking', 'No-answer detection'],
   },
   {
     key: 'orchestration',
-    num: '2',
+    num: '02',
     title: 'Topic orchestration',
     desc: 'Follows your step-by-step script order for every sector — from seed booking to clinic confirmation.',
     pills: ['Ordered steps', 'Custom fields', 'Pre-call balance guard'],
   },
   {
     key: 'generation',
-    num: '3',
+    num: '03',
     title: 'Natural response',
     desc: 'Speaks clearly, stays polite, confirms quantities or dates, and logs structured call outcomes automatically.',
     pills: ['Live recordings', 'Full transcripts', 'Excel export'],
@@ -254,7 +253,6 @@ export function LandingPage() {
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [showAllFaq, setShowAllFaq] = useState(false);
 
-  // Demo callback modal state
   const [demoModalOpen, setDemoModalOpen] = useState(false);
   const [demoName, setDemoName] = useState('');
   const [demoCompany, setDemoCompany] = useState('');
@@ -267,6 +265,12 @@ export function LandingPage() {
   const activeLoop = LOOP_STEPS.find((s) => s.key === activeLoopKey) ?? LOOP_STEPS[0];
   const activeStory = STORIES[storyIdx];
   const visibleFaqs = showAllFaq ? FAQS : FAQS.slice(0, 4);
+
+  const openDemoModal = (sector?: string) => {
+    if (sector) setDemoSector(sector);
+    setDemoFeedback(null);
+    setDemoModalOpen(true);
+  };
 
   const handleDemoSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -303,18 +307,20 @@ export function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#ffffff] text-[#11151b] overflow-x-clip selection:bg-[#dcfce7] selection:text-[#14532d]">
-      {/* Announcement Bar */}
+    <div className="relative isolate min-h-screen text-[var(--text)] overflow-x-clip selection:bg-[#38bdf8]/30 selection:text-white">
+      <CosmicBackdrop intensity="hero" />
+
+      {/* 1. Slim Prism Announcement Bar */}
       {showBanner ? (
-        <div className="relative h-10 bg-[#141413] text-[#f6f5f2] flex items-center justify-center px-10 text-xs font-medium">
+        <div className="relative z-40 h-10 bg-gradient-to-r from-[#0b1f3f]/90 via-[#154580]/85 to-[#2c1d18]/90 backdrop-blur-md border-b border-white/10 text-[#f5f7fb] flex items-center justify-center px-10 text-xs font-medium">
           <div className="flex items-center gap-2 truncate">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e] shrink-0" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#38bdf8] shadow-[0_0_8px_#38bdf8] shrink-0" />
             <span className="truncate">
               Scale Agent now supports 6 Indian languages with live Telugu outbound operations.
             </span>
             <Link
               href={dashboardHref}
-              className="hidden sm:inline-flex items-center gap-1 underline underline-offset-2 text-white hover:text-[#86efac] shrink-0 ml-1"
+              className="hidden sm:inline-flex items-center gap-1 underline underline-offset-2 text-white hover:text-[#bae6fd] shrink-0 ml-1"
             >
               Launch workspace <ArrowRight className="h-3 w-3" />
             </Link>
@@ -330,55 +336,55 @@ export function LandingPage() {
         </div>
       ) : null}
 
-      {/* Sticky Floating Pill Navbar */}
+      {/* 2. Sticky Floating Frosted Glass Pill Navbar */}
       <header className="sticky top-0 z-40 px-3 sm:px-6 pt-3 pb-2 pointer-events-none">
         <nav
-          className="pointer-events-auto max-w-[1200px] mx-auto h-[62px] px-4 sm:px-5 rounded-full bg-white/92 backdrop-blur-md border border-[#e6e4dd] shadow-[0_8px_28px_rgba(17,21,27,0.06)] flex items-center justify-between gap-3"
+          className="pointer-events-auto max-w-[1200px] mx-auto h-[62px] px-4 sm:px-5 rounded-full bg-[var(--surface)] backdrop-blur-2xl border border-[var(--border)] shadow-[var(--specular),var(--shadow-md)] flex items-center justify-between gap-3"
           aria-label="Main navigation"
         >
           <div className="flex items-center gap-6 min-w-0">
             <Link href="/" className="shrink-0">
-              <BrandMark size="sm" tone="light" />
+              <BrandMark size="sm" />
             </Link>
-            <div className="hidden lg:flex items-center gap-5 text-[13px] font-medium text-[#47505c]">
-              <a href="#capabilities" className="hover:text-[#11151b] transition-colors">
+            <div className="hidden lg:flex items-center gap-5 text-[13px] font-medium text-[var(--text-secondary)]">
+              <a href="#capabilities" className="hover:text-[var(--text)] transition-colors">
                 Product
               </a>
-              <a href="#voice-stack" className="hover:text-[#11151b] transition-colors">
+              <a href="#voice-stack" className="hover:text-[var(--text)] transition-colors">
                 Voice Stack
               </a>
-              <a href="#platform" className="hover:text-[#11151b] transition-colors">
+              <a href="#platform" className="hover:text-[var(--text)] transition-colors">
                 Platform
               </a>
-              <a href="#security" className="hover:text-[#11151b] transition-colors">
+              <a href="#security" className="hover:text-[var(--text)] transition-colors">
                 Security
               </a>
-              <a href="#faq" className="hover:text-[#11151b] transition-colors">
+              <a href="#faq" className="hover:text-[var(--text)] transition-colors">
                 FAQ
               </a>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="hidden sm:block">
+              <ThemeToggle />
+            </div>
             <Link
               href={dashboardHref}
-              className="hidden sm:inline-flex items-center justify-center h-9 px-3.5 rounded-full text-[13px] font-medium text-[#11151b] hover:bg-[#f2f1ed] transition-colors whitespace-nowrap"
+              className="hidden sm:inline-flex items-center justify-center h-9 px-3.5 rounded-full text-[13px] font-medium text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors whitespace-nowrap"
             >
               {user ? 'Dashboard' : 'Login'}
             </Link>
             <button
               type="button"
-              onClick={() => {
-                setDemoFeedback(null);
-                setDemoModalOpen(true);
-              }}
-              className="hidden md:inline-flex items-center justify-center h-9 px-4 rounded-full text-[13px] font-medium border border-[#d8d5cc] bg-white text-[#11151b] hover:bg-[#f4f3ef] transition-colors cursor-pointer whitespace-nowrap"
+              onClick={() => openDemoModal()}
+              className="hidden md:inline-flex items-center justify-center h-9 px-4 rounded-full text-[13px] font-medium border border-[var(--border-strong)] bg-[var(--surface-muted)] text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors cursor-pointer whitespace-nowrap"
             >
               Book a demo
             </button>
             <Link
               href={dashboardHref}
-              className="inline-flex items-center justify-center h-9 px-4 rounded-full text-[13px] font-semibold bg-[#141413] text-white hover:bg-[#2a2b28] transition-colors whitespace-nowrap"
+              className="inline-flex items-center justify-center h-9 px-4 rounded-full text-[13px] font-semibold bg-[var(--primary)] text-[var(--primary-text)] hover:bg-[var(--primary-hover)] transition-colors whitespace-nowrap shadow-[0_6px_20px_rgba(0,0,0,0.22)]"
             >
               {user ? 'Open app' : 'Start calling'}
             </Link>
@@ -386,7 +392,7 @@ export function LandingPage() {
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label="Toggle menu"
-              className="lg:hidden h-9 w-9 rounded-full inline-flex items-center justify-center text-[#11151b] hover:bg-[#f2f1ed] cursor-pointer"
+              className="lg:hidden h-9 w-9 rounded-full inline-flex items-center justify-center text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer"
             >
               {mobileMenuOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
             </button>
@@ -395,7 +401,7 @@ export function LandingPage() {
 
         {/* Mobile Nav Dropdown */}
         {mobileMenuOpen ? (
-          <div className="pointer-events-auto lg:hidden max-w-[1200px] mx-auto mt-2 p-4 rounded-2xl bg-white border border-[#e6e4dd] shadow-lg flex flex-col gap-2 text-sm font-medium">
+          <div className="pointer-events-auto lg:hidden max-w-[1200px] mx-auto mt-2 p-4 rounded-2xl bg-[var(--surface-elevated)] backdrop-blur-2xl border border-[var(--border-strong)] shadow-[var(--shadow-lg)] flex flex-col gap-2 text-sm font-medium">
             {[
               ['#capabilities', 'Product'],
               ['#voice-stack', 'Voice Stack'],
@@ -407,15 +413,16 @@ export function LandingPage() {
                 key={href}
                 href={href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-lg text-[#333] hover:bg-[#f4f3ef]"
+                className="px-3 py-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)]"
               >
                 {label}
               </a>
             ))}
-            <div className="pt-2 mt-1 border-t border-[#eceae4] flex gap-2">
+            <div className="pt-2 mt-1 border-t border-[var(--border)] flex items-center gap-2">
+              <ThemeToggle />
               <Link
                 href={dashboardHref}
-                className="flex-1 h-10 rounded-full border border-[#d8d5cc] flex items-center justify-center text-xs font-semibold"
+                className="flex-1 h-10 rounded-full border border-[var(--border-strong)] flex items-center justify-center text-xs font-semibold text-[var(--text)]"
               >
                 {user ? 'Dashboard' : 'Login'}
               </Link>
@@ -423,9 +430,9 @@ export function LandingPage() {
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  setDemoModalOpen(true);
+                  openDemoModal();
                 }}
-                className="flex-1 h-10 rounded-full bg-[#141413] text-white flex items-center justify-center text-xs font-semibold cursor-pointer"
+                className="flex-1 h-10 rounded-full bg-[var(--primary)] text-[var(--primary-text)] flex items-center justify-center text-xs font-semibold cursor-pointer"
               >
                 Book a demo
               </button>
@@ -434,56 +441,56 @@ export function LandingPage() {
         ) : null}
       </header>
 
-      <main>
+      <main className="relative z-10">
         {/* 1. Asymmetric 2-Column Hero */}
-        <section className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-8 sm:pt-14 pb-16 sm:pb-24">
+        <section className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-10 sm:pt-16 pb-16 sm:pb-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             {/* Left Copy */}
             <div className="lg:col-span-6 space-y-6">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#e6e4dd] bg-[#f8f7f4] text-xs font-medium text-[#3f3e3a]">
-                <span className="h-2 w-2 rounded-full bg-[#166534]" />
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] backdrop-blur-xl text-xs font-medium text-[var(--text-secondary)] shadow-[var(--specular)]">
+                <Sparkles className="h-3.5 w-3.5 text-[#38bdf8]" />
                 <span>6 Indian languages</span>
-                <span className="text-[#a8a499]">&middot;</span>
-                <span className="font-mono text-[11px]">Prepaid INR</span>
+                <span className="opacity-40">&middot;</span>
+                <span className="font-mono text-[11px] text-[#fdba74]">Prepaid INR</span>
               </div>
 
-              <h1 className="font-display text-[48px] sm:text-[64px] lg:text-[72px] leading-[0.98] tracking-[-0.025em] text-[#11151b]">
+              <h1 className="font-display text-[50px] sm:text-[66px] lg:text-[74px] leading-[0.97] tracking-[-0.025em] text-[var(--text)] drop-shadow-[0_4px_24px_rgba(0,0,0,0.3)]">
                 Next-gen AI voice agents for high-volume business calling
               </h1>
 
-              <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[#575c63] max-w-lg">
+              <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[var(--text-secondary)] max-w-lg">
                 Scale Agent helps aquaculture hatcheries and multi-sector teams upload lists, choose each caller&apos;s spoken language, run live outbound campaigns, and export clean Excel outcomes.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   href={dashboardHref}
-                  className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-[#141413] text-white text-sm font-semibold hover:bg-[#2a2b28] transition-colors"
+                  className="inline-flex items-center justify-center gap-2 h-11.5 px-6.5 rounded-full bg-[var(--primary)] text-[var(--primary-text)] text-sm font-semibold hover:bg-[var(--primary-hover)] transition-colors shadow-[0_10px_28px_rgba(56,189,248,0.2)]"
                 >
                   {user ? 'Go to dashboard' : 'Start calling'}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <button
                   type="button"
-                  onClick={() => {
-                    setDemoFeedback(null);
-                    setDemoModalOpen(true);
-                  }}
-                  className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full border border-[#d8d5cc] bg-white text-[#11151b] text-sm font-semibold hover:bg-[#f4f3ef] transition-colors cursor-pointer"
+                  onClick={() => openDemoModal()}
+                  className="inline-flex items-center justify-center gap-2 h-11.5 px-6.5 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] backdrop-blur-xl text-[var(--text)] text-sm font-semibold hover:bg-[var(--surface-hover)] transition-colors cursor-pointer shadow-[var(--specular)]"
                 >
                   Book a demo
                 </button>
               </div>
             </div>
 
-            {/* Right Interactive Live-Call Preview Card */}
+            {/* Right Interactive Live-Call Frosted Prism Card */}
             <div className="lg:col-span-6">
               <div
-                className={`relative rounded-[24px] p-5 sm:p-6 min-h-[460px] sm:min-h-[510px] flex flex-col justify-between bg-gradient-to-br ${persona.accent} text-white overflow-hidden shadow-[0_24px_60px_rgba(17,21,27,0.16)] transition-all duration-500`}
+                className={`relative rounded-[26px] p-5 sm:p-6 min-h-[470px] sm:min-h-[520px] flex flex-col justify-between bg-gradient-to-br ${persona.accent} backdrop-blur-2xl border border-white/16 text-white overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_28px_72px_rgba(0,0,0,0.48)] transition-all duration-500`}
               >
-                {/* Subtle organic radial light */}
                 <div
-                  className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl pointer-events-none"
+                  className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#38bdf8]/22 blur-3xl pointer-events-none"
+                  aria-hidden="true"
+                />
+                <div
+                  className="absolute -left-24 -bottom-24 h-64 w-64 rounded-full bg-[#fdba74]/16 blur-3xl pointer-events-none"
                   aria-hidden="true"
                 />
 
@@ -500,11 +507,11 @@ export function LandingPage() {
                           title={`${p.name} — ${p.role}`}
                           className={`h-10 px-2.5 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer border ${
                             active
-                              ? 'bg-white text-[#11151b] border-white shadow-sm'
-                              : 'bg-white/10 text-white/85 border-white/15 hover:bg-white/20'
+                              ? 'bg-white text-[#060911] border-white shadow-md'
+                              : 'bg-white/10 text-white/85 border-white/15 hover:bg-white/18'
                           }`}
                         >
-                          <span className="h-6 w-6 rounded-full bg-[#141413]/15 flex items-center justify-center text-[10px] font-mono font-bold">
+                          <span className="h-6 w-6 rounded-full bg-black/15 flex items-center justify-center text-[10px] font-mono font-bold">
                             {p.initials}
                           </span>
                           <span className="hidden sm:inline">{p.name}</span>
@@ -512,21 +519,22 @@ export function LandingPage() {
                       );
                     })}
                   </div>
-                  <span className="px-2.5 py-1 rounded-full bg-white/12 border border-white/15 text-[11px] font-medium">
+                  <span className="px-3 py-1 rounded-full bg-white/12 border border-white/20 text-[11px] font-medium">
                     {persona.langTag}
                   </span>
                 </div>
 
-                {/* Middle: Live Transcript Bubbles + Animated Voice Bars */}
+                {/* Middle: Live Transcript Bubbles + Luminous Starlight Waveform */}
                 <div className="relative z-10 my-6 space-y-3">
                   <div className="flex items-center justify-center gap-1.5 h-10 mb-4" aria-hidden="true">
                     {[0.1, 0.3, 0.0, 0.25, 0.5, 0.15, 0.4, 0.05, 0.35, 0.2, 0.45, 0.12].map((delay, i) => (
                       <span
                         key={i}
-                        className="w-1 rounded-full bg-[#86efac]/85 animate-wave-bar"
+                        className="w-1 rounded-full animate-wave-bar"
                         style={{
                           height: `${18 + (i % 4) * 7}px`,
                           animationDelay: `${delay}s`,
+                          background: i % 5 === 0 ? '#fdba74' : '#7dd3fc',
                         }}
                       />
                     ))}
@@ -538,10 +546,10 @@ export function LandingPage() {
                       className={`flex ${turn.who === 'agent' ? 'justify-start' : 'justify-end'}`}
                     >
                       <div
-                        className={`max-w-[88%] px-3.5 py-2.5 rounded-2xl text-[13px] leading-relaxed backdrop-blur-md ${
+                        className={`max-w-[88%] px-4 py-2.5 rounded-2xl text-[13px] leading-relaxed backdrop-blur-md ${
                           turn.who === 'agent'
-                            ? 'bg-white/14 border border-white/15 text-white rounded-tl-sm'
-                            : 'bg-white text-[#11151b] rounded-tr-sm shadow-sm'
+                            ? 'bg-white/12 border border-white/18 text-white rounded-tl-sm'
+                            : 'bg-[#f5f7fb] text-[#060911] rounded-tr-sm shadow-sm'
                         }`}
                       >
                         {turn.text}
@@ -551,23 +559,17 @@ export function LandingPage() {
                 </div>
 
                 {/* Bottom Bar */}
-                <div className="relative z-10 pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-3">
+                <div className="relative z-10 pt-4 border-t border-white/14 flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="text-sm font-semibold text-white">{persona.title}</div>
-                    <div className="text-xs text-white/70 truncate max-w-[290px]">
-                      {persona.subtitle}
-                    </div>
+                    <div className="text-xs text-white/75">{persona.subtitle}</div>
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      setDemoSector(persona.role);
-                      setDemoFeedback(null);
-                      setDemoModalOpen(true);
-                    }}
-                    className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-white text-[#11151b] text-xs font-semibold hover:bg-[#f2f1ed] transition-colors cursor-pointer shrink-0 shadow-sm"
+                    onClick={() => openDemoModal(persona.role)}
+                    className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-white text-[#060911] text-xs font-semibold hover:bg-[#e0f2fe] transition-colors cursor-pointer shrink-0 shadow-md"
                   >
-                    <PhoneCall className="h-3.5 w-3.5 text-[#166534]" />
+                    <PhoneCall className="h-3.5 w-3.5 text-[#0284c7]" />
                     Get a call from {persona.name}
                   </button>
                 </div>
@@ -576,19 +578,19 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* 2. Calm Sector Marquee */}
-        <section className="border-y border-[#eeece6] bg-[#faf9f7] py-8">
-          <p className="text-center text-xs font-medium text-[#66645d] mb-5 px-4">
+        {/* 2. Frosted Sector Marquee */}
+        <section className="border-y border-[var(--border)] bg-[var(--surface)] backdrop-blur-xl py-8">
+          <p className="text-center text-xs font-medium text-[var(--text-muted)] mb-5 px-4">
             Built for high-volume outbound voice operations across Indian industries
           </p>
           <div className="relative overflow-hidden">
-            <div className="pointer-events-none absolute inset-y-0 left-0 w-16 sm:w-28 bg-gradient-to-r from-[#faf9f7] to-transparent z-10" />
-            <div className="pointer-events-none absolute inset-y-0 right-0 w-16 sm:w-28 bg-gradient-to-l from-[#faf9f7] to-transparent z-10" />
+            <div className="pointer-events-none absolute inset-y-0 left-0 w-16 sm:w-28 bg-gradient-to-r from-[var(--bg)]/70 to-transparent z-10" />
+            <div className="pointer-events-none absolute inset-y-0 right-0 w-16 sm:w-28 bg-gradient-to-l from-[var(--bg)]/70 to-transparent z-10" />
             <div className="animate-marquee gap-12 sm:gap-16 items-center px-6">
               {[...SECTORS, ...SECTORS].map((sector, idx) => (
                 <span
                   key={`${sector}-${idx}`}
-                  className="text-sm sm:text-[15px] font-semibold tracking-[-0.02em] text-[#7a7870] whitespace-nowrap"
+                  className="text-sm sm:text-[15px] font-semibold tracking-[-0.02em] text-[var(--text-secondary)] whitespace-nowrap"
                 >
                   {sector}
                 </span>
@@ -597,114 +599,131 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* 3. 6-Card Bento Capabilities Grid */}
+        {/* 3. 6-Card Frosted Bento Capabilities Grid */}
         <section id="capabilities" className="max-w-[1200px] mx-auto px-4 sm:px-6 py-20 sm:py-28">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end mb-12">
             <div className="lg:col-span-7 space-y-2.5">
-              <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#166534]">
+              <div className="text-xs font-mono font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
                 Outbound complexity, handled
               </div>
-              <h2 className="text-3xl sm:text-[42px] font-medium tracking-[-0.03em] leading-[1.08] text-[#11151b]">
+              <h2 className="font-display text-4xl sm:text-[52px] leading-[1.03] tracking-[-0.02em] text-[var(--text)]">
                 AI voice agents built for real-world operations
               </h2>
             </div>
-            <p className="lg:col-span-5 text-sm sm:text-[15px] leading-relaxed text-[#575c63]">
+            <p className="lg:col-span-5 text-sm sm:text-[15px] leading-relaxed text-[var(--text-secondary)]">
               Running thousands of regional calls takes more than speech. Scale Agent handles bulk cleanup, per-number language selection, live pause/stop queues, and verified wallet accounting.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             {/* Bento 1 */}
-            <div className="rounded-[20px] p-6 bg-[#f4f3ef] border border-[#e6e4dd] flex flex-col justify-between min-h-[340px]">
-              <div className="rounded-xl bg-white border border-[#e6e4dd] p-4 space-y-2 shadow-[0_2px_10px_rgba(17,21,27,0.04)]">
-                <div className="flex items-center justify-between text-[11px] font-semibold text-[#66645d]">
+            <div className="sa-card p-6 flex flex-col justify-between min-h-[340px]">
+              <div className="rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] p-4 space-y-2.5">
+                <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--text-muted)]">
                   <span>PASTED LIST</span>
-                  <span className="text-[#14532d] bg-[#eef7f0] px-2 py-0.5 rounded">3 valid</span>
+                  <span className="text-[var(--success-text)] bg-[var(--success-bg)] border border-[var(--success-border)] px-2 py-0.5 rounded-full">
+                    3 valid
+                  </span>
                 </div>
-                <div className="font-mono text-[11px] text-[#3f3e3a] space-y-1">
-                  <div className="flex justify-between"><span>Venkateswara Rao</span><span className="text-[#166534]">98481 23401</span></div>
-                  <div className="flex justify-between"><span>Rajesh Kumar</span><span className="text-[#166534]">98491 23403</span></div>
-                  <div className="flex justify-between text-[#991b1b]"><span>Bad Entry</span><span>98480 (flagged)</span></div>
+                <div className="font-mono text-[11px] text-[var(--text-secondary)] space-y-1.5">
+                  <div className="flex justify-between">
+                    <span>Venkateswara Rao</span>
+                    <span className="text-[var(--success-text)]">98481 23401</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Rajesh Kumar</span>
+                    <span className="text-[var(--success-text)]">98491 23403</span>
+                  </div>
+                  <div className="flex justify-between text-[var(--danger-text)]">
+                    <span>Bad Entry</span>
+                    <span>98480 (flagged)</span>
+                  </div>
                 </div>
               </div>
               <div className="pt-6 space-y-1.5">
-                <h3 className="text-lg font-semibold text-[#11151b]">Bulk Paste & Excel Upload</h3>
-                <p className="text-sm text-[#575c63] leading-relaxed">
+                <h3 className="text-lg font-semibold text-[var(--text)]">Bulk Paste & Excel Upload</h3>
+                <p className="text-sm text-[var(--text-muted)] leading-relaxed">
                   Paste straight from WhatsApp or Sheets, or upload .xlsx/.csv. Fixes +91 formatting and lets you edit typos inline.
                 </p>
               </div>
             </div>
 
-            {/* Bento 2 */}
-            <div className="rounded-[20px] p-6 bg-gradient-to-br from-[#edf7f0] to-[#dceee2] border border-[#c5e0cd] flex flex-col justify-between min-h-[340px]">
+            {/* Bento 2 — Prism Highlight */}
+            <div className="rounded-[18px] p-6 bg-gradient-to-br from-[#0c264a]/80 via-[#0d1c33]/75 to-[#2b1a14]/70 backdrop-blur-2xl border border-[#38bdf8]/28 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),var(--shadow-sm)] flex flex-col justify-between min-h-[340px]">
               <div className="grid grid-cols-2 gap-2">
                 {['తెలుగు', 'English', 'हिन्दी', 'தமிழ்', 'ଓଡ଼ିଆ', 'বাংলা'].map((l, i) => (
                   <div
                     key={l}
                     className={`px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between ${
-                      i === 0 ? 'bg-[#14532d] text-white' : 'bg-white/90 text-[#11151b] border border-[#cde0d3]'
+                      i === 0
+                        ? 'bg-[#f5f7fb] text-[#05080f] shadow-sm'
+                        : 'bg-white/10 text-white border border-white/15'
                     }`}
                   >
                     <span>{l}</span>
-                    {i === 0 ? <Check className="h-3.5 w-3.5" /> : null}
+                    {i === 0 ? <Check className="h-3.5 w-3.5 text-[#0284c7]" /> : null}
                   </div>
                 ))}
               </div>
               <div className="pt-6 space-y-1.5">
-                <h3 className="text-lg font-semibold text-[#11151b]">6 Indian Languages Per Number</h3>
-                <p className="text-sm text-[#395143] leading-relaxed">
+                <h3 className="text-lg font-semibold text-white">6 Indian Languages Per Number</h3>
+                <p className="text-sm text-[#cbd5e1] leading-relaxed">
                   Choose a single language for the entire batch or set a different spoken language on every individual row.
                 </p>
               </div>
             </div>
 
             {/* Bento 3 */}
-            <div className="rounded-[20px] p-6 bg-[#f4f3ef] border border-[#e6e4dd] flex flex-col justify-between min-h-[340px]">
-              <div className="rounded-xl bg-white border border-[#e6e4dd] p-4 space-y-3 shadow-[0_2px_10px_rgba(17,21,27,0.04)]">
+            <div className="sa-card p-6 flex flex-col justify-between min-h-[340px]">
+              <div className="rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] p-4 space-y-3">
                 <div className="flex items-center justify-between text-xs font-semibold">
-                  <span className="inline-flex items-center gap-1.5 text-[#14532d]">
-                    <span className="h-2 w-2 rounded-full bg-[#16a34a] animate-pulse-soft" />
+                  <span className="inline-flex items-center gap-1.5 text-[var(--success-text)]">
+                    <span className="h-2 w-2 rounded-full bg-[#34d399] animate-pulse-soft" />
                     Calling live
                   </span>
-                  <span className="font-mono text-[#66645d]">42 / 60</span>
+                  <span className="font-mono text-[var(--text-muted)]">42 / 60</span>
                 </div>
-                <div className="h-2 rounded-full bg-[#eeece6] overflow-hidden">
-                  <div className="h-full w-[70%] bg-[#166534] rounded-full" />
+                <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                  <div className="h-full w-[70%] bg-gradient-to-r from-[#38bdf8] to-[#fdba74] rounded-full" />
                 </div>
                 <div className="flex gap-2">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#e2dfd7] text-[11px] font-semibold"><Pause className="h-3 w-3" /> Pause</span>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#fbeeee] text-[#991b1b] text-[11px] font-semibold">Stop</span>
+                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-[var(--border)] bg-[var(--surface)] text-[11px] font-semibold text-[var(--text)]">
+                    <Pause className="h-3 w-3" /> Pause
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[var(--danger-bg)] border border-[var(--danger-border)] text-[var(--danger-text)] text-[11px] font-semibold">
+                    Stop
+                  </span>
                 </div>
               </div>
               <div className="pt-6 space-y-1.5">
-                <h3 className="text-lg font-semibold text-[#11151b]">Live Queue Controls</h3>
-                <p className="text-sm text-[#575c63] leading-relaxed">
+                <h3 className="text-lg font-semibold text-[var(--text)]">Live Queue Controls</h3>
+                <p className="text-sm text-[var(--text-muted)] leading-relaxed">
                   Calls dial one by one with live counters, smooth progress bars, and instant Pause, Resume, or Stop actions.
                 </p>
               </div>
             </div>
 
             {/* Bento 4 */}
-            <div className="rounded-[20px] p-6 bg-[#141413] text-[#f3f3ef] border border-[#2a2b28] flex flex-col justify-between min-h-[340px]">
-              <div className="rounded-xl bg-[#1d1e1c] border border-white/10 p-4 font-mono text-[11px] leading-relaxed text-[#cbc9c0] space-y-1">
-                <div className="text-[#86efac]">topic_schema.json</div>
+            <div className="rounded-[18px] p-6 bg-[#070b14]/88 backdrop-blur-2xl text-[#f3f5fa] border border-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),var(--shadow-sm)] flex flex-col justify-between min-h-[340px]">
+              <div className="rounded-xl bg-white/[0.04] border border-white/10 p-4 font-mono text-[11px] leading-relaxed text-[#cbd5e1] space-y-1">
+                <div className="text-[#7dd3fc]">topic_schema.json</div>
                 <div>{`{`}</div>
-                <div className="pl-3">&quot;interested&quot;: <span className="text-[#fde68a]">true</span>,</div>
-                <div className="pl-3">&quot;packingDate&quot;: <span className="text-[#93c5fd]">&quot;2026-12-30&quot;</span>,</div>
-                <div className="pl-3">&quot;salinity&quot;: <span className="text-[#93c5fd]">&quot;18 ppt&quot;</span>,</div>
-                <div className="pl-3">&quot;quantity&quot;: <span className="text-[#fde68a]">6</span></div>
+                <div className="pl-3">&quot;interested&quot;: <span className="text-[#fdba74]">true</span>,</div>
+                <div className="pl-3">&quot;packingDate&quot;: <span className="text-[#6ee7b7]">&quot;2026-12-30&quot;</span>,</div>
+                <div className="pl-3">&quot;salinity&quot;: <span className="text-[#6ee7b7]">&quot;18 ppt&quot;</span>,</div>
+                <div className="pl-3">&quot;quantity&quot;: <span className="text-[#fdba74]">6</span></div>
                 <div>{`}`}</div>
               </div>
               <div className="pt-6 space-y-1.5">
                 <h3 className="text-lg font-semibold text-white">Custom Topics & Scripts</h3>
-                <p className="text-sm text-[#a6a49c] leading-relaxed">
+                <p className="text-sm text-[#94a3b8] leading-relaxed">
                   Create reusable topics with step-by-step speaking instructions and sector-specific result columns from Admin.
                 </p>
               </div>
             </div>
 
             {/* Bento 5 */}
-            <div className="rounded-[20px] p-6 bg-[#f4f3ef] border border-[#e6e4dd] flex flex-col justify-between min-h-[340px]">
+            <div className="sa-card p-6 flex flex-col justify-between min-h-[340px]">
               <div className="space-y-2">
                 {[
                   { icon: Play, label: 'Call recording', meta: '1:38 WAV' },
@@ -715,27 +734,27 @@ export function LandingPage() {
                   return (
                     <div
                       key={item.label}
-                      className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white border border-[#e6e4dd]"
+                      className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)]"
                     >
-                      <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#11151b]">
-                        <Icon className="h-3.5 w-3.5 text-[#166534]" />
+                      <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text)]">
+                        <Icon className="h-3.5 w-3.5 text-[var(--accent)]" />
                         {item.label}
                       </span>
-                      <span className="font-mono text-[11px] text-[#66645d]">{item.meta}</span>
+                      <span className="font-mono text-[11px] text-[var(--text-muted)]">{item.meta}</span>
                     </div>
                   );
                 })}
               </div>
               <div className="pt-6 space-y-1.5">
-                <h3 className="text-lg font-semibold text-[#11151b]">Recordings & Transcripts</h3>
-                <p className="text-sm text-[#575c63] leading-relaxed">
+                <h3 className="text-lg font-semibold text-[var(--text)]">Recordings & Transcripts</h3>
+                <p className="text-sm text-[var(--text-muted)] leading-relaxed">
                   Filter every call outcome, listen directly in the dashboard, read speaker-labeled transcripts, and download Excel.
                 </p>
               </div>
             </div>
 
             {/* Bento 6 */}
-            <div className="rounded-[20px] p-6 bg-[#f4f3ef] border border-[#e6e4dd] flex flex-col justify-between min-h-[340px]">
+            <div className="sa-card p-6 flex flex-col justify-between min-h-[340px]">
               <div className="flex flex-wrap gap-2">
                 {[
                   'Pre-call cost estimate',
@@ -747,15 +766,15 @@ export function LandingPage() {
                 ].map((pill) => (
                   <span
                     key={pill}
-                    className="px-3 py-1.5 rounded-full bg-white border border-[#e2dfd7] text-xs font-medium text-[#3f3e3a]"
+                    className="px-3 py-1.5 rounded-full bg-[var(--surface-muted)] border border-[var(--border)] text-xs font-medium text-[var(--text-secondary)]"
                   >
                     {pill}
                   </span>
                 ))}
               </div>
               <div className="pt-6 space-y-1.5">
-                <h3 className="text-lg font-semibold text-[#11151b]">And more</h3>
-                <p className="text-sm text-[#575c63] leading-relaxed">
+                <h3 className="text-lg font-semibold text-[var(--text)]">And more</h3>
+                <p className="text-sm text-[var(--text-muted)] leading-relaxed">
                   Everything reseller agencies and operational teams need to run multi-client calling safely at scale.
                 </p>
               </div>
@@ -766,32 +785,36 @@ export function LandingPage() {
         {/* 4. Voice Intelligence Stack */}
         <section id="voice-stack" className="max-w-[1200px] mx-auto px-4 sm:px-6 py-16 sm:py-24">
           <div className="space-y-2.5 mb-10 max-w-2xl">
-            <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#166534]">
+            <div className="text-xs font-mono font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
               Built for natural Indian speech
             </div>
-            <h2 className="text-3xl sm:text-[42px] font-medium tracking-[-0.03em] leading-[1.08] text-[#11151b]">
+            <h2 className="font-display text-4xl sm:text-[52px] leading-[1.03] tracking-[-0.02em] text-[var(--text)]">
               The intelligence behind every conversation.
             </h2>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            {/* Left Animated Acoustic Orb Stage */}
-            <div className="lg:col-span-6 rounded-[24px] bg-[#f4f3ef] border border-[#e6e4dd] min-h-[380px] flex flex-col items-center justify-center p-8 relative overflow-hidden">
+            {/* Left Starlight Acoustic Orb Stage */}
+            <div className="lg:col-span-6 sa-card min-h-[390px] flex flex-col items-center justify-center p-8 relative overflow-hidden">
+              <div
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_46%,rgba(56,189,248,0.22)_0%,rgba(253,186,116,0.08)_38%,transparent_70%)]"
+                aria-hidden="true"
+              />
               <div className="relative h-48 w-48 flex items-center justify-center">
-                <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-[#166534]/25 via-[#22c55e]/20 to-[#dbeafe]/40 blur-2xl animate-orb" />
-                <div className="relative h-32 w-32 rounded-full bg-gradient-to-br from-[#14532d] via-[#15803d] to-[#0f172a] shadow-[0_18px_45px_rgba(20,83,45,0.32)] flex items-center justify-center">
-                  <Mic className="h-9 w-9 text-white/95" strokeWidth={1.7} />
+                <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-[#2563eb]/45 via-[#38bdf8]/35 to-[#fdba74]/35 blur-2xl animate-orb" />
+                <div className="relative h-32 w-32 rounded-full bg-gradient-to-br from-[#0ea5e9] via-[#1d4ed8] to-[#0b1120] border border-white/30 shadow-[0_0_50px_rgba(56,189,248,0.45)] flex items-center justify-center animate-star">
+                  <Mic className="h-9 w-9 text-white" strokeWidth={1.7} />
                 </div>
               </div>
-              <div className="mt-6 px-4 py-3 rounded-xl bg-white border border-[#e2dfd7] shadow-sm flex items-center gap-3 max-w-xs w-full">
-                <span className="h-8 w-8 rounded-lg bg-[#eef7f0] text-[#166534] flex items-center justify-center shrink-0">
+              <div className="relative z-10 mt-6 px-4 py-3 rounded-2xl bg-[var(--surface-elevated)] border border-[var(--border)] shadow-md flex items-center gap-3 max-w-xs w-full">
+                <span className="h-8 w-8 rounded-full bg-[var(--info-bg)] border border-[var(--info-border)] text-[var(--info-text)] flex items-center justify-center shrink-0">
                   <Globe className="h-4 w-4" />
                 </span>
                 <div>
-                  <div className="text-xs font-semibold text-[#11151b]">
+                  <div className="text-xs font-semibold text-[var(--text)]">
                     {stackMode === 'sequential' ? 'Step-by-step flow' : 'Instant response'}
                   </div>
-                  <div className="text-[11px] text-[#66645d]">
+                  <div className="text-[11px] text-[var(--text-muted)]">
                     Clear regional pronunciation on mobile lines
                   </div>
                 </div>
@@ -800,14 +823,16 @@ export function LandingPage() {
 
             {/* Right Accordion */}
             <div className="lg:col-span-6 space-y-6">
-              <div className="inline-flex p-1 rounded-full bg-[#f4f3ef] border border-[#e2dfd7]">
+              <div className="inline-flex p-1 rounded-full bg-[var(--surface)] border border-[var(--border)]">
                 {(['sequential', 'instant'] as const).map((m) => (
                   <button
                     key={m}
                     type="button"
                     onClick={() => setStackMode(m)}
                     className={`px-4 py-1.5 rounded-full text-xs font-semibold capitalize transition-all cursor-pointer ${
-                      stackMode === m ? 'bg-white text-[#11151b] shadow-xs' : 'text-[#66645d]'
+                      stackMode === m
+                        ? 'bg-[var(--primary)] text-[var(--primary-text)] shadow-xs'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text)]'
                     }`}
                   >
                     {m}
@@ -815,7 +840,7 @@ export function LandingPage() {
                 ))}
               </div>
 
-              <div className="divide-y divide-[#e6e4dd] border-y border-[#e6e4dd]">
+              <div className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
                 {STACK_STEPS.map((step, idx) => {
                   const open = idx === openStackIdx;
                   return (
@@ -826,19 +851,19 @@ export function LandingPage() {
                       className="w-full text-left py-4 cursor-pointer"
                     >
                       <div className="flex items-center gap-3">
-                        <span className="font-mono text-xs font-semibold text-[#166534]">
+                        <span className="font-mono text-xs font-semibold text-[var(--accent)]">
                           {step.num}
                         </span>
-                        <span className="text-base font-semibold text-[#11151b]">{step.title}</span>
+                        <span className="text-base font-semibold text-[var(--text)]">{step.title}</span>
                       </div>
                       {open ? (
-                        <div className="mt-2 pl-6 space-y-3">
-                          <p className="text-sm text-[#575c63] leading-relaxed">{step.desc}</p>
+                        <div className="mt-2 pl-7 space-y-3">
+                          <p className="text-sm text-[var(--text-muted)] leading-relaxed">{step.desc}</p>
                           <div className="flex flex-wrap gap-1.5">
                             {step.pills.map((p) => (
                               <span
                                 key={p}
-                                className="px-2.5 py-1 rounded-full bg-[#f4f3ef] text-[11px] font-medium text-[#3f3e3a]"
+                                className="px-2.5 py-1 rounded-full bg-[var(--surface-muted)] border border-[var(--border)] text-[11px] font-medium text-[var(--text-secondary)]"
                               >
                                 {p}
                               </span>
@@ -852,8 +877,8 @@ export function LandingPage() {
               </div>
 
               <div className="flex items-baseline gap-3">
-                <span className="font-mono text-lg font-semibold text-[#11151b]">~600ms</span>
-                <span className="text-xs text-[#66645d]">
+                <span className="font-mono text-lg font-semibold text-[var(--text)]">~600ms</span>
+                <span className="text-xs text-[var(--text-muted)]">
                   Target response rhythm to keep conversations natural.
                 </span>
               </div>
@@ -864,44 +889,41 @@ export function LandingPage() {
         {/* 5. Split Editorial Statement Banner */}
         <section className="max-w-[1200px] mx-auto px-4 sm:px-6 py-20 text-center space-y-6">
           <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-7">
-            <span className="font-display text-4xl sm:text-6xl tracking-[-0.025em] text-[#11151b]">
+            <span className="font-display text-4xl sm:text-6xl tracking-[-0.025em] text-[var(--text)]">
               Built for
             </span>
             <div className="flex items-center -space-x-3">
               {[
-                { label: 'AQ', bg: 'bg-[#14532d] text-white' },
-                { label: 'RE', bg: 'bg-[#141413] text-white' },
-                { label: 'HC', bg: 'bg-[#eef7f0] text-[#14532d] border border-[#bbf7d0]' },
+                { label: 'AQ', bg: 'bg-[#0284c7] text-white' },
+                { label: 'RE', bg: 'bg-[#f5f7fb] text-[#05080f]' },
+                { label: 'HC', bg: 'bg-[#fb923c] text-[#05080f]' },
               ].map((b) => (
                 <div
                   key={b.label}
-                  className={`h-12 w-12 sm:h-14 sm:w-14 rounded-full ${b.bg} ring-4 ring-white flex items-center justify-center font-mono text-xs font-bold`}
+                  className={`h-12 w-12 sm:h-14 sm:w-14 rounded-full ${b.bg} ring-4 ring-[#05080f]/80 flex items-center justify-center font-mono text-xs font-bold shadow-lg`}
                 >
                   {b.label}
                 </div>
               ))}
             </div>
-            <span className="font-display text-4xl sm:text-6xl italic tracking-[-0.025em] text-[#11151b]">
+            <span className="font-display text-4xl sm:text-6xl italic tracking-[-0.025em] text-[var(--text)]">
               every sector
             </span>
           </div>
-          <p className="text-sm sm:text-base text-[#575c63] max-w-xl mx-auto leading-relaxed">
+          <p className="text-sm sm:text-base text-[var(--text-secondary)] max-w-xl mx-auto leading-relaxed">
             Non-technical operators launch calls in minutes. Resellers control topics, scripts, voices, pricing, and margins from one private console.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
             <Link
               href={dashboardHref}
-              className="inline-flex items-center h-10 px-5 rounded-full bg-[#141413] text-white text-xs font-semibold hover:bg-[#2a2b28]"
+              className="inline-flex items-center h-10.5 px-5.5 rounded-full bg-[var(--primary)] text-[var(--primary-text)] text-xs font-semibold hover:bg-[var(--primary-hover)]"
             >
               {user ? 'Open dashboard' : 'Start calling'}
             </Link>
             <button
               type="button"
-              onClick={() => {
-                setDemoFeedback(null);
-                setDemoModalOpen(true);
-              }}
-              className="inline-flex items-center h-10 px-5 rounded-full border border-[#d8d5cc] bg-white text-[#11151b] text-xs font-semibold hover:bg-[#f4f3ef] cursor-pointer"
+              onClick={() => openDemoModal()}
+              className="inline-flex items-center h-10.5 px-5.5 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] backdrop-blur-xl text-[var(--text)] text-xs font-semibold hover:bg-[var(--surface-hover)] cursor-pointer"
             >
               Talk to Scale Agent
             </button>
@@ -910,23 +932,23 @@ export function LandingPage() {
 
         {/* 6. 4-Step Operational Loop */}
         <section className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10">
-          <div className="relative overflow-hidden rounded-[28px] p-6 sm:p-12 lg:p-16 border border-[#dfe4e2] space-y-10 bg-[#f4f6f8]">
+          <div className="relative overflow-hidden rounded-[28px] p-6 sm:p-12 lg:p-16 border border-[var(--border-strong)] space-y-10 bg-[#070d19]/72 backdrop-blur-2xl shadow-[var(--specular),var(--shadow-lg)]">
             <img
-              src="/images/atmosphere-loop.jpg"
+              src="/images/cosmic-prism-desktop.jpg"
               alt=""
               aria-hidden="true"
-              className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover opacity-80"
+              className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover opacity-35"
             />
             <div
-              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/55 via-white/35 to-[#f6f5f2]/80"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#05080f]/55 via-transparent to-[#05080f]/75"
               aria-hidden="true"
             />
 
             <div className="relative z-10 text-center max-w-2xl mx-auto space-y-3">
-              <div className="text-xs font-semibold uppercase tracking-[0.12em] text-[#166534]">
+              <div className="text-xs font-mono font-semibold uppercase tracking-[0.14em] text-[#7dd3fc]">
                 The operational loop
               </div>
-              <h2 className="font-display text-3xl sm:text-[52px] leading-[1.03] tracking-[-0.02em] text-[#11151b]">
+              <h2 className="font-display text-3xl sm:text-[54px] leading-[1.03] tracking-[-0.02em] text-white">
                 From contact sheet to confirmed orders in four calm steps.
               </h2>
             </div>
@@ -941,8 +963,8 @@ export function LandingPage() {
                     onClick={() => setActiveLoopKey(s.key)}
                     className={`px-5 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
                       active
-                        ? 'bg-[#141413] text-white border-[#141413]'
-                        : 'bg-white/90 text-[#3f3e3a] border-[#d8d5cc] hover:bg-white'
+                        ? 'bg-[#f5f7fb] text-[#05080f] border-white shadow-md'
+                        : 'bg-white/10 text-white/85 border-white/20 hover:bg-white/18'
                     }`}
                   >
                     {s.label}
@@ -951,11 +973,11 @@ export function LandingPage() {
               })}
             </div>
 
-            <div className="relative z-10 max-w-3xl mx-auto rounded-2xl bg-white/92 backdrop-blur-md border border-[#e2dfd7] p-6 sm:p-8 shadow-[0_12px_36px_rgba(17,21,27,0.06)] space-y-3 text-center">
-              <h3 className="text-xl sm:text-2xl font-semibold text-[#11151b]">
+            <div className="relative z-10 max-w-3xl mx-auto rounded-2xl bg-[#070b14]/78 backdrop-blur-2xl border border-white/16 p-6 sm:p-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_18px_48px_rgba(0,0,0,0.42)] space-y-3 text-center">
+              <h3 className="text-xl sm:text-2xl font-semibold text-white">
                 {activeLoop.heading}
               </h3>
-              <p className="text-sm sm:text-base text-[#575c63] leading-relaxed max-w-xl mx-auto">
+              <p className="text-sm sm:text-base text-[#cbd5e1] leading-relaxed max-w-xl mx-auto">
                 {activeLoop.body}
               </p>
             </div>
@@ -965,7 +987,7 @@ export function LandingPage() {
         {/* 7. Sector Story Carousel */}
         <section className="max-w-[1200px] mx-auto px-4 sm:px-6 py-20 sm:py-28">
           <div className="flex items-end justify-between gap-4 mb-10">
-            <h2 className="text-3xl sm:text-[42px] font-medium tracking-[-0.03em] leading-[1.08] text-[#11151b]">
+            <h2 className="font-display text-4xl sm:text-[50px] leading-[1.05] tracking-[-0.02em] text-[var(--text)]">
               Voice operations built for scale
             </h2>
             <div className="flex items-center gap-2 shrink-0">
@@ -973,7 +995,7 @@ export function LandingPage() {
                 type="button"
                 onClick={() => setStoryIdx((i) => (i - 1 + STORIES.length) % STORIES.length)}
                 aria-label="Previous story"
-                className="h-10 w-10 rounded-full border border-[#d8d5cc] bg-white flex items-center justify-center hover:bg-[#f4f3ef] cursor-pointer"
+                className="h-10 w-10 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] flex items-center justify-center text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer"
               >
                 <ArrowLeft className="h-4 w-4" />
               </button>
@@ -981,38 +1003,38 @@ export function LandingPage() {
                 type="button"
                 onClick={() => setStoryIdx((i) => (i + 1) % STORIES.length)}
                 aria-label="Next story"
-                className="h-10 w-10 rounded-full border border-[#d8d5cc] bg-white flex items-center justify-center hover:bg-[#f4f3ef] cursor-pointer"
+                className="h-10 w-10 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] flex items-center justify-center text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer"
               >
                 <ArrowRight className="h-4 w-4" />
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center rounded-[24px] p-6 sm:p-10 bg-[#f6f5f2] border border-[#e6e4dd]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center rounded-[24px] p-6 sm:p-10 sa-card">
             <div className="lg:col-span-8 space-y-6">
-              <span className="inline-block px-3 py-1 rounded-full bg-white border border-[#e2dfd7] text-xs font-semibold text-[#166534]">
+              <span className="inline-block px-3 py-1 rounded-full bg-[var(--info-bg)] border border-[var(--info-border)] text-xs font-semibold text-[var(--info-text)]">
                 {activeStory.sector}
               </span>
-              <blockquote className="text-xl sm:text-2xl leading-[1.4] font-medium tracking-[-0.02em] text-[#11151b]">
+              <blockquote className="text-xl sm:text-2xl leading-[1.4] font-medium tracking-[-0.02em] text-[var(--text)]">
                 {activeStory.quote}
               </blockquote>
-              <div className="grid grid-cols-3 gap-4 pt-2 border-t border-[#e2dfd7]">
+              <div className="grid grid-cols-3 gap-4 pt-4 border-t border-[var(--border)]">
                 {activeStory.metrics.map((m) => (
                   <div key={m.label}>
-                    <div className="font-mono text-2xl sm:text-3xl font-bold text-[#11151b]">
+                    <div className="font-mono text-2xl sm:text-3xl font-bold text-[var(--text)]">
                       {m.value}
                     </div>
-                    <div className="text-xs text-[#66645d] mt-1">{m.label}</div>
+                    <div className="text-xs text-[var(--text-muted)] mt-1">{m.label}</div>
                   </div>
                 ))}
               </div>
-              <div className="text-xs text-[#575c63]">
-                <span className="font-semibold text-[#11151b]">{activeStory.author}</span> &middot;{' '}
+              <div className="text-xs text-[var(--text-muted)]">
+                <span className="font-semibold text-[var(--text)]">{activeStory.author}</span> &middot;{' '}
                 {activeStory.company}
               </div>
             </div>
-            <div className="lg:col-span-4 rounded-2xl bg-[#141413] text-white p-6 space-y-4">
-              <div className="text-xs font-mono uppercase tracking-[0.14em] text-[#86efac]">
+            <div className="lg:col-span-4 rounded-2xl bg-gradient-to-br from-[#0c1d38]/90 via-[#080d18]/90 to-[#1f1612]/88 border border-white/15 text-white p-6 space-y-4">
+              <div className="text-xs font-mono uppercase tracking-[0.14em] text-[#7dd3fc]">
                 Live Snapshot
               </div>
               <div className="space-y-3 text-sm">
@@ -1031,11 +1053,8 @@ export function LandingPage() {
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  setDemoFeedback(null);
-                  setDemoModalOpen(true);
-                }}
-                className="w-full h-10 rounded-full bg-white text-[#11151b] text-xs font-semibold hover:bg-[#eceae4] cursor-pointer"
+                onClick={() => openDemoModal()}
+                className="w-full h-10 rounded-full bg-[#f5f7fb] text-[#05080f] text-xs font-semibold hover:bg-[#e0f2fe] cursor-pointer"
               >
                 Request live demo call
               </button>
@@ -1046,16 +1065,16 @@ export function LandingPage() {
         {/* 8. Complete Platform Accordion + Dashboard Preview */}
         <section id="platform" className="max-w-[1200px] mx-auto px-4 sm:px-6 py-16 sm:py-24">
           <div className="space-y-2.5 mb-10 max-w-2xl">
-            <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#166534]">
+            <div className="text-xs font-mono font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
               One platform, client & admin
             </div>
-            <h2 className="text-3xl sm:text-[42px] font-medium tracking-[-0.03em] leading-[1.08] text-[#11151b]">
+            <h2 className="font-display text-4xl sm:text-[52px] leading-[1.03] tracking-[-0.02em] text-[var(--text)]">
               The complete outbound dashboard, built around voice.
             </h2>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-5 divide-y divide-[#e6e4dd] border-y border-[#e6e4dd]">
+            <div className="lg:col-span-5 divide-y divide-[var(--border)] border-y border-[var(--border)]">
               {PLATFORM_ROWS.map((row, idx) => {
                 const open = idx === openPlatformIdx;
                 return (
@@ -1065,12 +1084,12 @@ export function LandingPage() {
                     onClick={() => setOpenPlatformIdx(idx)}
                     className="w-full text-left py-4 cursor-pointer"
                   >
-                    <div className="text-base font-semibold text-[#11151b]">{row.title}</div>
+                    <div className="text-base font-semibold text-[var(--text)]">{row.title}</div>
                     {open ? (
                       <div className="mt-2 space-y-3">
-                        <p className="text-sm text-[#575c63] leading-relaxed">{row.body}</p>
-                        <div className="h-[2px] w-full bg-[#eceae4] overflow-hidden">
-                          <div className="h-full w-2/3 bg-[#166534]" />
+                        <p className="text-sm text-[var(--text-muted)] leading-relaxed">{row.body}</p>
+                        <div className="h-[2px] w-full bg-[var(--surface-muted)] overflow-hidden rounded-full">
+                          <div className="h-full w-2/3 bg-gradient-to-r from-[#38bdf8] to-[#fdba74]" />
                         </div>
                       </div>
                     ) : null}
@@ -1079,11 +1098,11 @@ export function LandingPage() {
               })}
             </div>
 
-            <div className="lg:col-span-7 rounded-[24px] p-5 sm:p-7 bg-[#f4f3ef] border border-[#e6e4dd]">
-              <div className="rounded-xl bg-white border border-[#e2dfd7] overflow-hidden shadow-[0_12px_32px_rgba(17,21,27,0.06)]">
-                <div className="h-10 px-4 bg-[#faf9f7] border-b border-[#e6e4dd] flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[#11151b]">Scale Agent · Live Batch</span>
-                  <span className="font-mono text-[#166534]">● Running</span>
+            <div className="lg:col-span-7 rounded-[24px] p-5 sm:p-7 sa-card">
+              <div className="rounded-xl bg-[#070c16]/85 border border-white/12 overflow-hidden shadow-lg text-[#f5f7fb]">
+                <div className="h-10 px-4 bg-white/[0.04] border-b border-white/10 flex items-center justify-between text-xs">
+                  <span className="font-semibold">Scale Agent · Live Batch</span>
+                  <span className="font-mono text-[#7dd3fc]">● Running</span>
                 </div>
                 <div className="p-5 space-y-5">
                   <div className="grid grid-cols-3 gap-3">
@@ -1092,11 +1111,9 @@ export function LandingPage() {
                       { k: 'Connected', v: '268' },
                       { k: 'Interested', v: '142' },
                     ].map((m) => (
-                      <div key={m.k} className="p-3 rounded-lg bg-[#f6f5f2] border border-[#eceae4]">
-                        <div className="text-[11px] text-[#66645d]">{m.k}</div>
-                        <div className="font-mono text-xl font-bold text-[#11151b] mt-0.5">
-                          {m.v}
-                        </div>
+                      <div key={m.k} className="p-3 rounded-xl bg-white/[0.05] border border-white/10">
+                        <div className="text-[11px] text-[#93a2b8]">{m.k}</div>
+                        <div className="font-mono text-xl font-bold mt-0.5">{m.v}</div>
                       </div>
                     ))}
                   </div>
@@ -1108,17 +1125,19 @@ export function LandingPage() {
                     ].map(([name, lng, details, st]) => (
                       <div
                         key={name}
-                        className="flex items-center justify-between py-2.5 border-b border-[#f0eee9] last:border-0"
+                        className="flex items-center justify-between py-2.5 border-b border-white/10 last:border-0"
                       >
                         <div>
-                          <div className="font-semibold text-[#11151b]">{name}</div>
-                          <div className="text-[#66645d]">{lng} · {details}</div>
+                          <div className="font-semibold">{name}</div>
+                          <div className="text-[#93a2b8]">
+                            {lng} · {details}
+                          </div>
                         </div>
                         <span
-                          className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
                             st === 'Interested'
-                              ? 'bg-[#eef7f0] text-[#14532d]'
-                              : 'bg-[#fbeeee] text-[#991b1b]'
+                              ? 'bg-[#10b981]/18 border-[#6ee7b7]/30 text-[#6ee7b7]'
+                              : 'bg-[#f43f5e]/18 border-[#fda4af]/30 text-[#fda4af]'
                           }`}
                         >
                           {st}
@@ -1132,21 +1151,21 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* 9. Dark Security & Privacy Card */}
+        {/* 9. Security & Privacy Card */}
         <section id="security" className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10">
-          <div className="rounded-[28px] p-8 sm:p-14 bg-[#141413] text-[#f3f3ef] grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="rounded-[28px] p-8 sm:p-14 bg-gradient-to-br from-[#070b14]/90 via-[#0b1830]/82 to-[#171214]/88 backdrop-blur-2xl border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),var(--shadow-lg)] text-[#f3f5fa] grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-6 space-y-5">
-              <h2 className="text-3xl sm:text-[40px] font-medium tracking-[-0.03em] leading-[1.1] text-white">
+              <h2 className="font-display text-4xl sm:text-[48px] leading-[1.06] tracking-[-0.02em] text-white">
                 Security, tenant isolation & billing integrity
               </h2>
-              <p className="text-sm sm:text-[15px] leading-relaxed text-[#b5b3aa]">
+              <p className="text-sm sm:text-[15px] leading-relaxed text-[#cbd5e1]">
                 Built for real multi-client operations. Credentials, wholesale voice costs, and API keys stay strictly on your server — never exposed to client browsers.
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
                 {['Cloud Firestore', 'Hashed Auth', 'HMAC Webhooks', 'Append-Only'].map((badge) => (
                   <div
                     key={badge}
-                    className="px-3 py-2.5 rounded-lg bg-white/6 border border-white/12 text-center font-mono text-[10px] uppercase tracking-[0.06em] text-white/85"
+                    className="px-3 py-2.5 rounded-xl bg-white/6 border border-white/12 text-center font-mono text-[10px] uppercase tracking-[0.06em] text-white/90"
                   >
                     {badge}
                   </div>
@@ -1165,13 +1184,13 @@ export function LandingPage() {
                 return (
                   <div
                     key={item.title}
-                    className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-2"
+                    className="p-4 rounded-2xl bg-white/[0.05] border border-white/10 space-y-2"
                   >
-                    <span className="h-8 w-8 rounded-lg bg-white/10 text-[#86efac] flex items-center justify-center">
+                    <span className="h-8 w-8 rounded-full bg-[#38bdf8]/15 border border-[#38bdf8]/30 text-[#7dd3fc] flex items-center justify-center">
                       <Icon className="h-4 w-4" />
                     </span>
                     <h3 className="text-sm font-semibold text-white">{item.title}</h3>
-                    <p className="text-xs leading-relaxed text-[#a8a69d]">{item.desc}</p>
+                    <p className="text-xs leading-relaxed text-[#9aa8be]">{item.desc}</p>
                   </div>
                 );
               })}
@@ -1182,26 +1201,23 @@ export function LandingPage() {
         {/* 10. Closing CTA Banner */}
         <section className="max-w-[1200px] mx-auto px-4 sm:px-6 py-24 sm:py-32 text-center relative overflow-hidden">
           <div className="relative z-10 space-y-6 max-w-2xl mx-auto">
-            <h2 className="font-display text-4xl sm:text-[62px] leading-[1.02] tracking-[-0.025em] text-[#11151b]">
+            <h2 className="font-display text-4xl sm:text-[64px] leading-[1.02] tracking-[-0.025em] text-[var(--text)]">
               Launch your first AI voice campaign today
             </h2>
-            <p className="text-sm sm:text-base text-[#575c63]">
+            <p className="text-sm sm:text-base text-[var(--text-secondary)]">
               Upload your list, choose each contact&apos;s spoken language, and see structured outcomes in minutes.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <button
                 type="button"
-                onClick={() => {
-                  setDemoFeedback(null);
-                  setDemoModalOpen(true);
-                }}
-                className="inline-flex items-center h-11 px-6 rounded-full border border-[#d8d5cc] bg-white text-[#11151b] text-sm font-semibold hover:bg-[#f4f3ef] cursor-pointer"
+                onClick={() => openDemoModal()}
+                className="inline-flex items-center h-11.5 px-6.5 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] backdrop-blur-xl text-[var(--text)] text-sm font-semibold hover:bg-[var(--surface-hover)] cursor-pointer"
               >
                 Book a demo
               </button>
               <Link
                 href={dashboardHref}
-                className="inline-flex items-center h-11 px-6 rounded-full bg-[#141413] text-white text-sm font-semibold hover:bg-[#2a2b28]"
+                className="inline-flex items-center h-11.5 px-6.5 rounded-full bg-[var(--primary)] text-[var(--primary-text)] text-sm font-semibold hover:bg-[var(--primary-hover)] shadow-[0_10px_28px_rgba(56,189,248,0.2)]"
               >
                 {user ? 'Open dashboard' : 'Login to dashboard'}
               </Link>
@@ -1210,11 +1226,11 @@ export function LandingPage() {
         </section>
 
         {/* 11. FAQ Accordion */}
-        <section id="faq" className="max-w-[700px] mx-auto px-4 sm:px-6 pb-24">
-          <h2 className="text-3xl sm:text-[38px] font-medium tracking-[-0.03em] text-center text-[#11151b] mb-10">
+        <section id="faq" className="max-w-[720px] mx-auto px-4 sm:px-6 pb-24">
+          <h2 className="font-display text-4xl sm:text-[46px] tracking-[-0.02em] text-center text-[var(--text)] mb-10">
             Frequently asked questions
           </h2>
-          <div className="divide-y divide-[#e6e4dd] border-y border-[#e6e4dd]">
+          <div className="sa-card px-5 sm:px-8 divide-y divide-[var(--border)]">
             {visibleFaqs.map((item, idx) => {
               const open = openFaqIdx === idx;
               return (
@@ -1224,15 +1240,15 @@ export function LandingPage() {
                     onClick={() => setOpenFaqIdx(open ? null : idx)}
                     className="w-full flex items-center justify-between gap-4 text-left cursor-pointer"
                   >
-                    <span className="text-[15px] font-medium text-[#11151b]">{item.q}</span>
-                    <span className="h-8 w-8 rounded-full bg-[#f4f3ef] flex items-center justify-center shrink-0 text-[#11151b]">
+                    <span className="text-[15px] font-medium text-[var(--text)]">{item.q}</span>
+                    <span className="h-8 w-8 rounded-full bg-[var(--surface-muted)] border border-[var(--border)] flex items-center justify-center shrink-0 text-[var(--text)]">
                       <Plus
                         className={`h-4 w-4 transition-transform ${open ? 'rotate-45' : ''}`}
                       />
                     </span>
                   </button>
                   {open ? (
-                    <p className="mt-3 text-sm leading-relaxed text-[#575c63] pr-10">{item.a}</p>
+                    <p className="mt-3 text-sm leading-relaxed text-[var(--text-muted)] pr-10">{item.a}</p>
                   ) : null}
                 </div>
               );
@@ -1243,7 +1259,7 @@ export function LandingPage() {
               <button
                 type="button"
                 onClick={() => setShowAllFaq((v) => !v)}
-                className="h-10 px-5 rounded-full border border-[#d8d5cc] bg-white text-xs font-semibold text-[#11151b] hover:bg-[#f4f3ef] cursor-pointer"
+                className="h-10 px-5 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer"
               >
                 {showAllFaq ? 'Show Less' : 'Show More'}
               </button>
@@ -1252,47 +1268,44 @@ export function LandingPage() {
         </section>
       </main>
 
-      {/* 12. Rounded-Top Mega Footer */}
-      <footer className="max-w-[1200px] mx-auto px-2 sm:px-6">
-        <div className="rounded-t-[28px] bg-[#f4f3ef] border border-b-0 border-[#e6e4dd] px-6 sm:px-12 pt-14 pb-10 space-y-12 overflow-hidden">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-[#e2dfd7]">
-            <h3 className="md:col-span-3 font-display text-3xl text-[#11151b]">Platform</h3>
-            <div className="md:col-span-9 grid grid-cols-2 sm:grid-cols-3 gap-6 text-sm text-[#575c63]">
+      {/* 12. Rounded-Top Frosted Mega Footer */}
+      <footer className="relative z-10 max-w-[1200px] mx-auto px-2 sm:px-6">
+        <div className="rounded-t-[28px] bg-[var(--surface)] backdrop-blur-2xl border border-b-0 border-[var(--border)] shadow-[var(--specular)] px-6 sm:px-12 pt-14 pb-10 space-y-12 overflow-hidden">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-[var(--border)]">
+            <h3 className="md:col-span-3 font-display text-3xl text-[var(--text-muted)]">Platform</h3>
+            <div className="md:col-span-9 grid grid-cols-2 sm:grid-cols-3 gap-6 text-sm text-[var(--text-secondary)]">
               <div className="space-y-2.5">
-                <div className="text-xs font-semibold uppercase tracking-wide text-[#8c8980]">Workspace</div>
-                <div><Link href={dashboardHref} className="hover:text-[#11151b]">Client Login</Link></div>
-                <div><Link href="/dashboard" className="hover:text-[#11151b]">Dashboard</Link></div>
-                <div><Link href="/campaigns/new" className="hover:text-[#11151b]">Bulk Campaigns</Link></div>
-                <div><Link href="/results" className="hover:text-[#11151b]">Results & Export</Link></div>
+                <div className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Workspace</div>
+                <div><Link href={dashboardHref} className="hover:text-[var(--text)]">Client Login</Link></div>
+                <div><Link href="/dashboard" className="hover:text-[var(--text)]">Dashboard</Link></div>
+                <div><Link href="/campaigns/new" className="hover:text-[var(--text)]">Bulk Campaigns</Link></div>
+                <div><Link href="/results" className="hover:text-[var(--text)]">Results & Export</Link></div>
               </div>
               <div className="space-y-2.5">
-                <div className="text-xs font-semibold uppercase tracking-wide text-[#8c8980]">Capabilities</div>
-                <div><a href="#capabilities" className="hover:text-[#11151b]">Paste & Excel Import</a></div>
-                <div><a href="#capabilities" className="hover:text-[#11151b]">6 Indian Languages</a></div>
-                <div><a href="#voice-stack" className="hover:text-[#11151b]">Speech Pipeline</a></div>
-                <div><a href="#security" className="hover:text-[#11151b]">Wallet Guard</a></div>
+                <div className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Capabilities</div>
+                <div><a href="#capabilities" className="hover:text-[var(--text)]">Paste & Excel Import</a></div>
+                <div><a href="#capabilities" className="hover:text-[var(--text)]">6 Indian Languages</a></div>
+                <div><a href="#voice-stack" className="hover:text-[var(--text)]">Speech Pipeline</a></div>
+                <div><a href="#security" className="hover:text-[var(--text)]">Wallet Guard</a></div>
               </div>
               <div className="space-y-2.5">
-                <div className="text-xs font-semibold uppercase tracking-wide text-[#8c8980]">Operations</div>
-                <div><Link href="/admin" className="hover:text-[#11151b]">Admin Console</Link></div>
-                <div><button type="button" onClick={() => setDemoModalOpen(true)} className="hover:text-[#11151b] cursor-pointer">Request Demo</button></div>
-                <div><a href="#faq" className="hover:text-[#11151b]">FAQ</a></div>
+                <div className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Operations</div>
+                <div><Link href="/admin" className="hover:text-[var(--text)]">Admin Console</Link></div>
+                <div><button type="button" onClick={() => openDemoModal()} className="hover:text-[var(--text)] cursor-pointer">Request Demo</button></div>
+                <div><a href="#faq" className="hover:text-[var(--text)]">FAQ</a></div>
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-[#e2dfd7]">
-            <h3 className="md:col-span-3 font-display text-3xl text-[#11151b]">Sectors</h3>
-            <div className="md:col-span-9 flex flex-wrap gap-x-8 gap-y-2.5 text-sm text-[#575c63]">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-[var(--border)]">
+            <h3 className="md:col-span-3 font-display text-3xl text-[var(--text-muted)]">Sectors</h3>
+            <div className="md:col-span-9 flex flex-wrap gap-x-8 gap-y-2.5 text-sm text-[var(--text-secondary)]">
               {SECTORS.map((s) => (
                 <button
                   key={s}
                   type="button"
-                  onClick={() => {
-                    setDemoSector(s);
-                    setDemoModalOpen(true);
-                  }}
-                  className="hover:text-[#11151b] cursor-pointer"
+                  onClick={() => openDemoModal(s)}
+                  className="hover:text-[var(--text)] cursor-pointer"
                 >
                   {s}
                 </button>
@@ -1300,14 +1313,13 @@ export function LandingPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-[#66645d]">
+          <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--text-muted)]">
             <span>&copy; {new Date().getFullYear()} Scale Agent. All rights reserved.</span>
             <span>Multilingual AI Voice Operations &middot; Built for India</span>
           </div>
 
-          {/* Subtle oversized brand watermark */}
           <div
-            className="font-display text-[clamp(56px,14vw,180px)] leading-[0.82] tracking-[-0.04em] text-[#e3e0d8] select-none text-center -mb-6 pt-2"
+            className="font-display text-[clamp(56px,14vw,180px)] leading-[0.82] tracking-[-0.04em] text-[var(--text)]/[0.08] select-none text-center -mb-6 pt-2"
             aria-hidden="true"
           >
             Scale Agent
@@ -1315,15 +1327,12 @@ export function LandingPage() {
         </div>
       </footer>
 
-      {/* Persistent Bottom-Right Demo Call Pill */}
+      {/* Persistent Bottom-Right Demo Call Pill (double-ring like editorial voice widgets) */}
       <button
         type="button"
-        onClick={() => {
-          setDemoFeedback(null);
-          setDemoModalOpen(true);
-        }}
+        onClick={() => openDemoModal()}
         aria-label="Request a demo call"
-        className="fixed right-5 bottom-5 z-30 h-13 w-13 rounded-full bg-[#141413] text-white shadow-[0_10px_28px_rgba(20,20,19,0.28)] flex items-center justify-center hover:bg-[#166534] transition-colors cursor-pointer"
+        className="fixed right-5 bottom-5 z-30 h-14 w-14 rounded-full bg-[var(--primary)] text-[var(--primary-text)] ring-4 ring-white/20 shadow-[0_12px_32px_rgba(56,189,248,0.35)] flex items-center justify-center hover:scale-105 transition-transform cursor-pointer"
       >
         <Phone className="h-5 w-5" />
       </button>
@@ -1331,19 +1340,19 @@ export function LandingPage() {
       {/* Public Demo Request Modal */}
       {demoModalOpen ? (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#11151b]/55 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#02050c]/70 backdrop-blur-md"
           onClick={() => setDemoModalOpen(false)}
           role="dialog"
           aria-modal="true"
         >
           <div
-            className="w-full max-w-md bg-white border border-[#e6e4dd] rounded-t-3xl sm:rounded-2xl p-6 space-y-5 shadow-2xl"
+            className="w-full max-w-md bg-[var(--surface-elevated)] backdrop-blur-2xl border border-[var(--border-strong)] rounded-t-3xl sm:rounded-3xl p-6 space-y-5 shadow-[var(--specular),var(--shadow-lg)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-lg font-bold text-[#11151b]">Request a live demo call</h3>
-                <p className="text-xs text-[#66645d] mt-1">
+                <h3 className="font-display text-2xl text-[var(--text)]">Request a live demo call</h3>
+                <p className="text-xs text-[var(--text-muted)] mt-1">
                   Experience Scale Agent speaking your industry script in Telugu, English, or Hindi.
                 </p>
               </div>
@@ -1351,7 +1360,7 @@ export function LandingPage() {
                 type="button"
                 onClick={() => setDemoModalOpen(false)}
                 aria-label="Close modal"
-                className="h-8 w-8 rounded-full inline-flex items-center justify-center text-[#66645d] hover:bg-[#f4f3ef] cursor-pointer"
+                className="h-8 w-8 rounded-full inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1359,54 +1368,54 @@ export function LandingPage() {
 
             <form onSubmit={handleDemoSubmit} className="space-y-3.5">
               <div>
-                <label className="text-xs font-semibold text-[#3f3e3a]">Your name</label>
+                <label className="text-xs font-semibold text-[var(--text-secondary)]">Your name</label>
                 <input
                   value={demoName}
                   onChange={(e) => setDemoName(e.target.value)}
                   placeholder="e.g. Ramesh Babu"
-                  className="mt-1 w-full h-11 px-3.5 rounded-lg border border-[#d8d5cc] text-sm focus:border-[#166534] outline-none"
+                  className="mt-1 w-full h-11 px-4 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] outline-none"
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-[#3f3e3a]">Company / business</label>
+                <label className="text-xs font-semibold text-[var(--text-secondary)]">Company / business</label>
                 <input
                   value={demoCompany}
                   onChange={(e) => setDemoCompany(e.target.value)}
                   placeholder="e.g. Godavari Hatcheries"
-                  className="mt-1 w-full h-11 px-3.5 rounded-lg border border-[#d8d5cc] text-sm focus:border-[#166534] outline-none"
+                  className="mt-1 w-full h-11 px-4 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] outline-none"
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-[#3f3e3a]">Sector</label>
+                <label className="text-xs font-semibold text-[var(--text-secondary)]">Sector</label>
                 <select
                   value={demoSector}
                   onChange={(e) => setDemoSector(e.target.value)}
-                  className="mt-1 w-full h-11 px-3 rounded-lg border border-[#d8d5cc] bg-white text-sm focus:border-[#166534] outline-none"
+                  className="mt-1 w-full h-11 px-3.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-sm text-[var(--text)] focus:border-[var(--accent)] outline-none"
                 >
                   {SECTORS.map((s) => (
-                    <option key={s} value={s}>
+                    <option key={s} value={s} className="bg-[#0b1120] text-white">
                       {s}
                     </option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="text-xs font-semibold text-[#3f3e3a]">Mobile number</label>
+                <label className="text-xs font-semibold text-[var(--text-secondary)]">Mobile number</label>
                 <input
                   required
                   value={demoPhone}
                   onChange={(e) => setDemoPhone(e.target.value)}
                   placeholder="10-digit Indian mobile number"
-                  className="mt-1 w-full h-11 px-3.5 rounded-lg border border-[#d8d5cc] font-mono text-sm focus:border-[#166534] outline-none"
+                  className="mt-1 w-full h-11 px-4 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] font-mono text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] outline-none"
                 />
               </div>
 
               {demoFeedback ? (
                 <div
-                  className={`p-3 rounded-lg text-xs font-medium border ${
+                  className={`p-3 rounded-xl text-xs font-medium border ${
                     demoFeedback.ok
-                      ? 'bg-[#eef7f0] border-[#bfd9c5] text-[#14532d]'
-                      : 'bg-[#fbeeee] border-[#e9c2c2] text-[#991b1b]'
+                      ? 'bg-[var(--success-bg)] border-[var(--success-border)] text-[var(--success-text)]'
+                      : 'bg-[var(--danger-bg)] border-[var(--danger-border)] text-[var(--danger-text)]'
                   }`}
                 >
                   {demoFeedback.text}
@@ -1416,7 +1425,7 @@ export function LandingPage() {
               <button
                 type="submit"
                 disabled={demoSubmitting}
-                className="w-full h-11 rounded-full bg-[#141413] text-white text-sm font-semibold hover:bg-[#2a2b28] disabled:opacity-50 cursor-pointer"
+                className="w-full h-11 rounded-full bg-[var(--primary)] text-[var(--primary-text)] text-sm font-semibold hover:bg-[var(--primary-hover)] disabled:opacity-50 cursor-pointer"
               >
                 {demoSubmitting ? 'Submitting...' : 'Request demo call'}
               </button>

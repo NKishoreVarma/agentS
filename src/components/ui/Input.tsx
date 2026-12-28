@@ -43,10 +43,10 @@ export function Input({ hasError, rightSlot, className = '', ...props }: InputPr
   return (
     <div className="relative flex items-center">
       <input
-        className={`w-full h-11 px-3.5 rounded-[var(--radius-sm)] bg-[var(--surface)] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] border transition-colors ${
+        className={`w-full h-11 px-4 rounded-[var(--radius-sm)] bg-[var(--surface-muted)] backdrop-blur-md text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] border transition-colors ${
           hasError
             ? 'border-[var(--danger-text)] focus-visible:outline-[var(--danger-text)]'
-            : 'border-[var(--border)] hover:border-[var(--border-strong)] focus:border-[var(--teal-500)]'
+            : 'border-[var(--border)] hover:border-[var(--border-strong)] focus:border-[var(--accent)]'
         } ${rightSlot ? 'pr-11' : ''} ${className}`}
         {...props}
       />
@@ -62,10 +62,10 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 export function Select({ hasError, className = '', children, ...props }: SelectProps) {
   return (
     <select
-      className={`w-full h-11 px-3 py-2 leading-tight appearance-none bg-no-repeat bg-[right_0.65rem_center] pr-8 rounded-[var(--radius-sm)] bg-[var(--surface)] text-sm text-[var(--text)] border transition-colors cursor-pointer bg-[url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2366645d' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")] ${
+      className={`w-full h-11 px-3.5 py-2 leading-tight appearance-none bg-no-repeat bg-[right_0.75rem_center] pr-9 rounded-[var(--radius-sm)] bg-[var(--surface-muted)] backdrop-blur-md text-sm text-[var(--text)] border transition-colors cursor-pointer bg-[url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2393a2b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")] ${
         hasError
           ? 'border-[var(--danger-text)]'
-          : 'border-[var(--border)] hover:border-[var(--border-strong)] focus:border-[var(--primary)]'
+          : 'border-[var(--border)] hover:border-[var(--border-strong)] focus:border-[var(--accent)]'
       } ${className}`}
       {...props}
     >
@@ -80,7 +80,7 @@ export function Textarea({
 }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return (
     <textarea
-      className={`w-full min-h-[110px] p-3.5 rounded-[var(--radius-sm)] bg-[var(--surface)] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] border border-[var(--border)] hover:border-[var(--border-strong)] focus:border-[var(--teal-500)] transition-colors resize-y ${className}`}
+      className={`w-full min-h-[110px] p-3.5 rounded-[var(--radius-sm)] bg-[var(--surface-muted)] backdrop-blur-md text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] border border-[var(--border)] hover:border-[var(--border-strong)] focus:border-[var(--accent)] transition-colors resize-y ${className}`}
       {...props}
     />
   );

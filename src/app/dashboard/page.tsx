@@ -69,7 +69,7 @@ export default function HomePage() {
         {/* Header */}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
+            <h1 className="font-display text-3xl sm:text-[42px] leading-[1.06] tracking-[-0.02em] text-[var(--text)]">
               {t.home.greeting}, {client?.contactName || client?.companyName}
             </h1>
             <p className="text-sm text-[var(--text-muted)]">
@@ -97,13 +97,13 @@ export default function HomePage() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Link
             href="/campaigns/new"
-            className="sa-card p-4 flex items-center gap-3.5 hover:border-[var(--primary)] transition-colors group"
+            className="sa-card p-4 flex items-center gap-3.5 hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] transition-all group"
           >
-            <div className="h-10 w-10 rounded-[var(--radius-sm)] bg-[var(--primary-soft)] text-[var(--primary)] flex items-center justify-center shrink-0">
-              <ClipboardPaste className="h-5 w-5" />
+            <div className="h-10 w-10 rounded-full bg-[var(--info-bg)] border border-[var(--info-border)] text-[var(--info-text)] flex items-center justify-center shrink-0">
+              <ClipboardPaste className="h-4.5 w-4.5" />
             </div>
             <div className="min-w-0">
-              <div className="text-sm font-semibold text-[var(--text)] group-hover:text-[var(--primary)]">
+              <div className="text-sm font-semibold text-[var(--text)] group-hover:text-[var(--accent)]">
                 {lang === 'te' ? 'బల్క్ నంబర్లు పేస్ట్ చేయండి' : 'Paste bulk numbers'}
               </div>
               <div className="text-xs text-[var(--text-muted)] truncate">
@@ -114,13 +114,13 @@ export default function HomePage() {
 
           <Link
             href="/campaigns/new"
-            className="sa-card p-4 flex items-center gap-3.5 hover:border-[var(--primary)] transition-colors group"
+            className="sa-card p-4 flex items-center gap-3.5 hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] transition-all group"
           >
-            <div className="h-10 w-10 rounded-[var(--radius-sm)] bg-[var(--surface-muted)] text-[var(--text-secondary)] flex items-center justify-center shrink-0">
-              <FileSpreadsheet className="h-5 w-5" />
+            <div className="h-10 w-10 rounded-full bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[var(--warning-text)] flex items-center justify-center shrink-0">
+              <FileSpreadsheet className="h-4.5 w-4.5" />
             </div>
             <div className="min-w-0">
-              <div className="text-sm font-semibold text-[var(--text)] group-hover:text-[var(--primary)]">
+              <div className="text-sm font-semibold text-[var(--text)] group-hover:text-[var(--accent)]">
                 {lang === 'te' ? 'Excel / CSV అప్‌లోడ్' : 'Upload Excel / CSV'}
               </div>
               <div className="text-xs text-[var(--text-muted)] truncate">
@@ -131,13 +131,13 @@ export default function HomePage() {
 
           <Link
             href="/results"
-            className="sa-card p-4 flex items-center gap-3.5 hover:border-[var(--primary)] transition-colors group"
+            className="sa-card p-4 flex items-center gap-3.5 hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] transition-all group"
           >
-            <div className="h-10 w-10 rounded-[var(--radius-sm)] bg-[var(--success-bg)] text-[var(--success-text)] flex items-center justify-center shrink-0">
-              <PhoneCall className="h-5 w-5" />
+            <div className="h-10 w-10 rounded-full bg-[var(--success-bg)] border border-[var(--success-border)] text-[var(--success-text)] flex items-center justify-center shrink-0">
+              <PhoneCall className="h-4.5 w-4.5" />
             </div>
             <div className="min-w-0">
-              <div className="text-sm font-semibold text-[var(--text)] group-hover:text-[var(--primary)]">
+              <div className="text-sm font-semibold text-[var(--text)] group-hover:text-[var(--accent)]">
                 {lang === 'te' ? 'ఫలితాలు & Excel డౌన్‌లోడ్' : 'Results & Excel export'}
               </div>
               <div className="text-xs text-[var(--text-muted)] truncate">
@@ -258,7 +258,7 @@ export default function HomePage() {
             action={
               <Link
                 href="/campaigns"
-                className="text-xs font-semibold text-[var(--primary)] hover:underline inline-flex items-center gap-1"
+                className="text-xs font-semibold text-[var(--accent)] hover:underline inline-flex items-center gap-1"
               >
                 {t.home.viewAllCampaigns}
                 <ArrowRight className="h-3.5 w-3.5" />

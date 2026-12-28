@@ -11,15 +11,15 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: 'light',
+  theme: 'dark',
   toggleTheme: () => {},
   setTheme: () => {},
 });
 
-const STORAGE_KEY = 'scale-agent-theme';
+const STORAGE_KEY = 'scale-agent-theme-v2';
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeMode>('light');
+  const [theme, setThemeState] = useState<ThemeMode>('dark');
 
   useEffect(() => {
     try {
@@ -28,10 +28,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         setThemeState(saved);
         document.documentElement.setAttribute('data-theme', saved);
       } else {
-        document.documentElement.setAttribute('data-theme', 'light');
+        setThemeState('dark');
+        document.documentElement.setAttribute('data-theme', 'dark');
       }
     } catch {
-      document.documentElement.setAttribute('data-theme', 'light');
+      document.documentElement.setAttribute('data-theme', 'dark');
     }
   }, []);
 

@@ -182,7 +182,7 @@ export default function LiveCampaignPage({ params }: { params: Promise<{ id: str
               {t.nav.campaigns}
             </Link>
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
+              <h1 className="font-display text-3xl sm:text-[42px] leading-[1.06] tracking-[-0.02em] text-[var(--text)]">
                 {campaign.name}
               </h1>
               <CampaignStatusBadge status={campaign.status} />

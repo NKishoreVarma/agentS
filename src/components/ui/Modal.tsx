@@ -31,13 +31,13 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#031214]/55 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#02050c]/70 backdrop-blur-md"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
     >
       <div
-        className={`w-full ${maxWidth} max-h-[88vh] flex flex-col bg-[var(--surface)] border border-[var(--border)] rounded-t-[var(--radius-xl)] sm:rounded-[var(--radius-lg)] shadow-[var(--shadow-lg)] animate-slide-up overflow-hidden`}
+        className={`w-full ${maxWidth} max-h-[88vh] flex flex-col bg-[var(--surface-elevated)] backdrop-blur-2xl border border-[var(--border-strong)] rounded-t-[var(--radius-xl)] sm:rounded-[var(--radius-xl)] shadow-[var(--specular),var(--shadow-lg)] animate-slide-up overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-[var(--border)]">

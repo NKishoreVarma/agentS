@@ -9,14 +9,16 @@ export function BrandLogoTile({
   tone = 'auto',
 }: {
   size?: 'sm' | 'md' | 'lg';
-  tone?: 'auto' | 'light';
+  tone?: 'auto' | 'light' | 'dark';
 }) {
-  const dim = size === 'sm' ? 'h-8 w-8 rounded-[7px]' : size === 'lg' ? 'h-12 w-12 rounded-[10px]' : 'h-9 w-9 rounded-[8px]';
+  const dim = size === 'sm' ? 'h-8 w-8 rounded-[8px]' : size === 'lg' ? 'h-12 w-12 rounded-[12px]' : 'h-9 w-9 rounded-[9px]';
   const svgDim = size === 'sm' ? 'h-[18px] w-[18px]' : size === 'lg' ? 'h-7 w-7' : 'h-5 w-5';
   const colors =
     tone === 'light'
-      ? 'bg-[#141413] text-[#f6f5f2]'
-      : 'bg-[#141413] dark:bg-[#f3f3ef] text-[#f6f5f2] dark:text-[#141413]';
+      ? 'bg-[#0b1120] text-[#f5f7fb]'
+      : tone === 'dark'
+        ? 'bg-[#f5f7fb] text-[#05080f] shadow-[0_0_20px_rgba(56,189,248,0.28)]'
+        : 'bg-[var(--primary)] text-[var(--primary-text)]';
 
   return (
     <div
@@ -29,10 +31,10 @@ export function BrandLogoTile({
         className={svgDim}
         xmlns="http://www.w3.org/2000/svg"
       >
-        <rect x="3" y="13" width="4.2" height="8" rx="1.1" fill="currentColor" opacity="0.55" />
+        <rect x="3" y="13" width="4.2" height="8" rx="1.1" fill="currentColor" opacity="0.52" />
         <rect x="9.9" y="8.5" width="4.2" height="12.5" rx="1.1" fill="currentColor" opacity="0.82" />
         <rect x="16.8" y="3" width="4.2" height="18" rx="1.1" fill="currentColor" />
-        <rect x="16.8" y="3" width="4.2" height="4.2" rx="1.1" fill="#22c55e" />
+        <rect x="16.8" y="3" width="4.2" height="4.2" rx="1.1" fill="#38bdf8" />
       </svg>
     </div>
   );
@@ -43,12 +45,14 @@ export function BrandMark({
   tone = 'auto',
 }: {
   size?: 'sm' | 'md' | 'lg';
-  tone?: 'auto' | 'light';
+  tone?: 'auto' | 'light' | 'dark';
 }) {
   const textDims =
     size === 'sm' ? 'text-[15px]' : size === 'lg' ? 'text-[22px]' : 'text-[17px]';
-  const primaryText = tone === 'light' ? 'text-[#141413]' : 'text-[var(--text)]';
-  const mutedText = tone === 'light' ? 'text-[#66645d]' : 'text-[var(--text-muted)]';
+  const primaryText =
+    tone === 'light' ? 'text-[#0b1120]' : tone === 'dark' ? 'text-[#f5f7fb]' : 'text-[var(--text)]';
+  const mutedText =
+    tone === 'light' ? 'text-[#5b697e]' : tone === 'dark' ? 'text-[#93a2b8]' : 'text-[var(--text-muted)]';
 
   return (
     <div className="inline-flex items-center gap-2.5 select-none shrink-0">

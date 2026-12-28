@@ -13,21 +13,21 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--primary)] text-[var(--primary-text)] hover:bg-[var(--primary-hover)] shadow-[var(--shadow-xs)] border border-transparent',
+    'bg-[var(--primary)] text-[var(--primary-text)] hover:bg-[var(--primary-hover)] shadow-[0_8px_24px_rgba(0,0,0,0.22)] border border-transparent',
   accent:
-    'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] shadow-[var(--shadow-xs)] border border-transparent',
+    'bg-[var(--accent)] text-[#04101f] hover:bg-[var(--accent-hover)] shadow-[0_8px_24px_rgba(56,189,248,0.24)] border border-transparent',
   secondary:
-    'bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)] border border-[var(--border)] shadow-[var(--shadow-xs)]',
+    'bg-[var(--surface-muted)] backdrop-blur-md text-[var(--text)] hover:bg-[var(--surface-hover)] border border-[var(--border)] shadow-[var(--specular)]',
   ghost:
     'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text)] border border-transparent',
   danger:
-    'bg-[var(--danger-bg)] text-[var(--danger-text)] hover:brightness-95 border border-[var(--danger-border)]',
+    'bg-[var(--danger-bg)] text-[var(--danger-text)] hover:brightness-110 border border-[var(--danger-border)]',
 };
 
 const sizeStyles: Record<ButtonSize, string> = {
-  sm: 'h-9 px-3 text-xs rounded-[var(--radius-sm)] gap-1.5',
-  md: 'h-10.5 px-4 text-sm rounded-[var(--radius-sm)] gap-2',
-  lg: 'h-12 px-5 text-sm rounded-[var(--radius-md)] gap-2',
+  sm: 'h-8.5 px-3.5 text-xs rounded-[var(--radius-full)] gap-1.5',
+  md: 'h-10 px-4.5 text-sm rounded-[var(--radius-full)] gap-2',
+  lg: 'h-11.5 px-6 text-sm rounded-[var(--radius-full)] gap-2',
 };
 
 export function Button({

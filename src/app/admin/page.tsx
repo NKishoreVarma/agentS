@@ -467,7 +467,7 @@ export default function AdminDashboardPage() {
                 </Badge>
               ) : null}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
+            <h1 className="font-display text-3xl sm:text-[42px] leading-[1.06] tracking-[-0.02em] text-[var(--text)]">
               {t.admin.title}
             </h1>
             <p className="text-sm text-[var(--text-muted)]">{t.admin.subtitle}</p>
