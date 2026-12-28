@@ -409,7 +409,7 @@ export function LandingPage() {
             <Link
               href={dashboardHref}
               data-agent-mood="wink"
-              className="hidden sm:inline-flex items-center justify-center h-9.5 px-4 rounded-full text-[13px] font-medium text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors whitespace-nowrap"
+              className="inline-flex items-center justify-center h-9 sm:h-9.5 px-4 rounded-full text-[13px] font-semibold sm:font-medium bg-[var(--primary)] sm:bg-transparent text-[var(--primary-text)] sm:text-[var(--text)] hover:bg-[var(--primary-hover)] sm:hover:bg-[var(--surface-hover)] transition-colors whitespace-nowrap shadow-[0_6px_20px_rgba(56,189,248,0.2)] sm:shadow-none"
             >
               {user ? 'Dashboard' : 'Login'}
             </Link>
@@ -424,7 +424,7 @@ export function LandingPage() {
             <Link
               href={dashboardHref}
               data-agent-mood="talking"
-              className="inline-flex items-center justify-center h-9.5 px-4 sm:px-5 rounded-full text-[13px] font-semibold bg-[var(--primary)] text-[var(--primary-text)] hover:bg-[var(--primary-hover)] transition-colors whitespace-nowrap shadow-[0_6px_20px_rgba(56,189,248,0.2)]"
+              className="hidden sm:inline-flex items-center justify-center h-9.5 px-5 rounded-full text-[13px] font-semibold bg-[var(--primary)] text-[var(--primary-text)] hover:bg-[var(--primary-hover)] transition-colors whitespace-nowrap shadow-[0_6px_20px_rgba(56,189,248,0.2)]"
             >
               {user ? 'Open app' : 'Start calling'}
             </Link>
@@ -462,9 +462,10 @@ export function LandingPage() {
               <ThemeToggle />
               <Link
                 href={dashboardHref}
+                onClick={() => setMobileMenuOpen(false)}
                 className="flex-1 h-10 rounded-full border border-[var(--border-strong)] flex items-center justify-center text-xs font-semibold text-[var(--text)]"
               >
-                {user ? 'Dashboard' : 'Login'}
+                {user ? 'Open app' : 'Start calling'}
               </Link>
               <button
                 type="button"
