@@ -25,6 +25,7 @@ import { Field, Input, Select, Textarea } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { CampaignStatusBadge } from '@/components/StatusBadges';
+import { AdminDemoStudio } from '@/components/AdminDemoStudio';
 import {
   ALL_CALL_LANGUAGES,
   formatInr,
@@ -91,7 +92,7 @@ export default function AdminDashboardPage() {
   const [dbBackend, setDbBackend] = useState<string>('local-demo-mirror');
   const [voiceMode, setVoiceMode] = useState<string>('simulated');
 
-  const [activeTab, setActiveTab] = useState<'clients' | 'margin' | 'errors'>('clients');
+  const [activeTab, setActiveTab] = useState<'clients' | 'demos' | 'margin' | 'errors'>('clients');
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -551,6 +552,7 @@ export default function AdminDashboardPage() {
         <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] pb-3">
           {[
             { key: 'clients' as const, label: 'Clients, Scripts & Voices' },
+            { key: 'demos' as const, label: 'Demo Calls' },
             { key: 'margin' as const, label: 'Usage, Cost & Margin' },
             {
               key: 'errors' as const,
@@ -576,6 +578,8 @@ export default function AdminDashboardPage() {
 
         {loading ? (
           <div className="py-12 text-center text-sm text-[var(--text-muted)]">{t.loading}</div>
+        ) : activeTab === 'demos' ? (
+          <AdminDemoStudio onNotify={showToast} />
         ) : activeTab === 'margin' ? (
           <div className="space-y-6">
             {/* Global Cost Settings */}

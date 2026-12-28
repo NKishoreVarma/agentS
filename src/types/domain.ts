@@ -258,6 +258,34 @@ export interface ErrorLogRecord {
   createdAt: string;
 }
 
+/** Collection: demo_topics (admin-only reusable sales demo pitches) */
+export interface DemoTopicRecord {
+  id: string;
+  topicName: string;
+  businessName: string;
+  sector: string;
+  language: CallLanguage;
+  steps: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Collection: demo_calls (admin-only demo call log) */
+export interface DemoCallRecord {
+  id: string;
+  topicId: string | null;
+  topicName: string;
+  businessName: string;
+  prospectName: string;
+  phone: string;
+  language: CallLanguage;
+  steps: string[];
+  status: 'initiated' | 'failed';
+  attemptId: string | null;
+  errorMessage: string | null;
+  createdAt: string;
+}
+
 export interface DatabaseState {
   adminAccount: {
     id: string;

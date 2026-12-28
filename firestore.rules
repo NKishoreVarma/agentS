@@ -197,6 +197,33 @@ rules_version = '2';
 //   - createdAt: string (required, ISO 8601)
 //   Access: strictly admin-only read and create; update and delete unconditionally
 //           denied (immutable operational log; zero client access).
+//
+// Collection: demo_topics/{topicId}
+//   - id: string (required, valid ID == topicId, immutable)
+//   - topicName: string (required, 1..160 chars)
+//   - businessName: string (required, 1..120 chars)
+//   - sector: string (required, 1..80 chars)
+//   - language: string (required, 2..32 chars, BCP-47 code)
+//   - steps: list<string> (required, 1..20 non-empty strings, each 1..1000 chars)
+//   - createdAt: string (required, ISO 8601, immutable)
+//   - updatedAt: string (required, ISO 8601)
+//   Access: strictly admin-only read, create, update, and delete (zero client access).
+//
+// Collection: demo_calls/{callId}
+//   - id: string (required, valid ID == callId)
+//   - topicId: string | null (required; valid ID or null)
+//   - topicName: string (required, 1..160 chars)
+//   - businessName: string (required, 1..120 chars)
+//   - prospectName: string (required, 1..120 chars)
+//   - phone: string (required, 7..20 chars, valid phone format)
+//   - language: string (required, 2..32 chars, BCP-47 code)
+//   - steps: list<string> (required, 1..20 non-empty strings, each 1..1000 chars)
+//   - status: string (required, enum: 'initiated' | 'failed')
+//   - attemptId: string | null (required; null or 1..128 chars)
+//   - errorMessage: string | null (required; null or 0..1000 chars)
+//   - createdAt: string (required, ISO 8601)
+//   Access: strictly admin-only read and append-only create; update and delete
+//           unconditionally denied (immutable demo call audit log; zero client access).
 // ===============================================================
 
 service cloud.firestore {
@@ -429,6 +456,37 @@ service cloud.firestore {
              (items.size() < 18 || isValidFieldDef(items[17])) &&
              (items.size() < 19 || isValidFieldDef(items[18])) &&
              (items.size() < 20 || isValidFieldDef(items[19]));
+    }
+
+    // Deep inspection for demo speaking steps (1..20 non-empty strings, <= 1000 chars each).
+    function isValidDemoStep(step) {
+      return isBoundedString(step, 1, 1000);
+    }
+
+    function isValidDemoStepsList(steps) {
+      return steps is list &&
+             steps.size() >= 1 &&
+             steps.size() <= 20 &&
+             (steps.size() < 1 || isValidDemoStep(steps[0])) &&
+             (steps.size() < 2 || isValidDemoStep(steps[1])) &&
+             (steps.size() < 3 || isValidDemoStep(steps[2])) &&
+             (steps.size() < 4 || isValidDemoStep(steps[3])) &&
+             (steps.size() < 5 || isValidDemoStep(steps[4])) &&
+             (steps.size() < 6 || isValidDemoStep(steps[5])) &&
+             (steps.size() < 7 || isValidDemoStep(steps[6])) &&
+             (steps.size() < 8 || isValidDemoStep(steps[7])) &&
+             (steps.size() < 9 || isValidDemoStep(steps[8])) &&
+             (steps.size() < 10 || isValidDemoStep(steps[9])) &&
+             (steps.size() < 11 || isValidDemoStep(steps[10])) &&
+             (steps.size() < 12 || isValidDemoStep(steps[11])) &&
+             (steps.size() < 13 || isValidDemoStep(steps[12])) &&
+             (steps.size() < 14 || isValidDemoStep(steps[13])) &&
+             (steps.size() < 15 || isValidDemoStep(steps[14])) &&
+             (steps.size() < 16 || isValidDemoStep(steps[15])) &&
+             (steps.size() < 17 || isValidDemoStep(steps[16])) &&
+             (steps.size() < 18 || isValidDemoStep(steps[17])) &&
+             (steps.size() < 19 || isValidDemoStep(steps[18])) &&
+             (steps.size() < 20 || isValidDemoStep(steps[19]));
     }
 
     function isValidTranscriptEntry(entry) {
@@ -710,6 +768,48 @@ service cloud.firestore {
              isValidIsoDateString(data.createdAt);
     }
 
+    function isValidDemoTopic(data, topicId) {
+      let keys = [
+        'id', 'topicName', 'businessName', 'sector',
+        'language', 'steps', 'createdAt', 'updatedAt'
+      ];
+      return hasOnlyAllowedFields(keys) &&
+             hasRequiredFields(keys) &&
+             isValidIdString(data.id) &&
+             data.id == topicId &&
+             isBoundedString(data.topicName, 1, 160) &&
+             isBoundedString(data.businessName, 1, 120) &&
+             isBoundedString(data.sector, 1, 80) &&
+             isValidLanguageCode(data.language) &&
+             isValidDemoStepsList(data.steps) &&
+             isValidIsoDateString(data.createdAt) &&
+             isValidIsoDateString(data.updatedAt);
+    }
+
+    function isValidDemoCall(data, callId) {
+      let keys = [
+        'id', 'topicId', 'topicName', 'businessName', 'prospectName',
+        'phone', 'language', 'steps', 'status', 'attemptId',
+        'errorMessage', 'createdAt'
+      ];
+      return hasOnlyAllowedFields(keys) &&
+             hasRequiredFields(keys) &&
+             isValidIdString(data.id) &&
+             data.id == callId &&
+             (data.topicId == null || isValidIdString(data.topicId)) &&
+             isBoundedString(data.topicName, 1, 160) &&
+             isBoundedString(data.businessName, 1, 120) &&
+             isBoundedString(data.prospectName, 1, 120) &&
+             isValidPhone(data.phone) &&
+             isValidLanguageCode(data.language) &&
+             isValidDemoStepsList(data.steps) &&
+             data.status is string &&
+             data.status in ['initiated', 'failed'] &&
+             (data.attemptId == null || isBoundedString(data.attemptId, 1, 128)) &&
+             (data.errorMessage == null || isBoundedString(data.errorMessage, 0, 1000)) &&
+             isValidIsoDateString(data.createdAt);
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -867,7 +967,28 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // 10. Default Deny — Block all unmatched paths (including collection groups).
+    // 10. Demo Topics: strictly admin-only reusable sales demo pitches; no client access.
+    match /demo_topics/{topicId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidIdString(topicId) &&
+                       isValidDemoTopic(request.resource.data, topicId);
+      allow update: if isAdmin() &&
+                       isValidDemoTopic(request.resource.data, topicId) &&
+                       areImmutableFieldsUnchanged(['id', 'createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    // 11. Demo Calls (PII phone/prospect): strictly admin-only read and append-only create.
+    match /demo_calls/{callId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidIdString(callId) &&
+                       isValidDemoCall(request.resource.data, callId);
+      allow update, delete: if false;
+    }
+
+    // 12. Default Deny — Block all unmatched paths (including collection groups).
     match /{document=**} {
       allow read, write: if false;
     }
