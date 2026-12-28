@@ -117,6 +117,8 @@ export default function AdminDashboardPage() {
   const [showAddClient, setShowAddClient] = useState(false);
   const [showAddTopic, setShowAddTopic] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [clientFormError, setClientFormError] = useState<string | null>(null);
+  const [topicFormError, setTopicFormError] = useState<string | null>(null);
 
   // Add client form
   const [ncCompany, setNcCompany] = useState('');
@@ -374,30 +376,58 @@ export default function AdminDashboardPage() {
   };
 
   const handleCreateClient = async () => {
-    if (!ncCompany.trim() || !ncLoginId.trim() || !ncSectorEn.trim()) return;
+    setClientFormError(null);
+    const missing: string[] = [];
+    if (!ncCompany.trim()) missing.push('Company name');
+    if (!ncSectorEn.trim()) missing.push('Sector (English)');
+    if (!ncLoginId.trim()) missing.push('Login ID');
+    if (!ncPassword.trim()) missing.push('Password');
+    if (missing.length > 0) {
+      setClientFormError(`Please fill in: ${missing.join(', ')}.`);
+      return;
+    }
+    if (ncPassword.length < 4) {
+      setClientFormError('Password must be at least 4 characters.');
+      return;
+    }
+
     setSaving(true);
     try {
       const res = await fetch('/api/admin/clients', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          companyName: ncCompany,
-          sectorEn: ncSectorEn,
-          sectorTe: ncSectorTe || ncSectorEn,
-          contactName: ncContact || ncCompany,
-          phone: ncPhone,
-          loginId: ncLoginId,
+          companyName: ncCompany.trim(),
+          sectorEn: ncSectorEn.trim(),
+          sectorTe: ncSectorTe.trim() || ncSectorEn.trim(),
+          contactName: ncContact.trim() || ncCompany.trim(),
+          phone: ncPhone.trim(),
+          loginId: ncLoginId.trim().toLowerCase(),
           password: ncPassword,
           balanceInr: Number(ncBalance || 0),
           ratePerMinuteInr: Number(ncRate || 3.5),
           avgMinutesPerCall: 1.5,
           enabledLanguages: ['te', 'en', 'hi'],
-          topicNameEn: ncTopic || 'General Follow-up',
-          topicNameTe: ncTopic || 'సాధారణ ఫాలో-అప్',
+          topicNameEn: ncTopic.trim() || 'General Follow-up',
+          topicNameTe: ncTopic.trim() || 'సాధారణ ఫాలో-అప్',
         }),
       });
-      const data = await res.json();
-      if (res.ok && data.client) {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (data.error === 'LOGIN_ID_TAKEN') {
+          setClientFormError('That Login ID is already in use. Choose a different Login ID.');
+        } else if (data.error === 'MISSING_FIELDS') {
+          setClientFormError('Please fill in all required fields.');
+        } else if (data.error === 'WEAK_PASSWORD') {
+          setClientFormError('Password must be at least 4 characters.');
+        } else if (data.error === 'FORBIDDEN') {
+          setClientFormError('Your admin session expired. Please sign in again.');
+        } else {
+          setClientFormError('Could not save client. Please try again.');
+        }
+        return;
+      }
+      if (data.client) {
         setClients((prev) => [...prev, data.client]);
         if (data.topic) {
           setTopics((prev) => [...prev, data.topic]);
@@ -405,23 +435,31 @@ export default function AdminDashboardPage() {
         }
         setSelectedClientId(data.client.id);
         setShowAddClient(false);
+        setClientFormError(null);
         setNcCompany('');
         setNcSectorEn('');
         setNcSectorTe('');
         setNcContact('');
         setNcPhone('');
         setNcLoginId('');
+        setNcPassword('client123');
         setNcTopic('');
         void loadOverview();
         showToast('New client & login created');
       }
+    } catch {
+      setClientFormError('Network error while creating client. Please try again.');
     } finally {
       setSaving(false);
     }
   };
 
   const handleCreateTopic = async () => {
-    if (!selectedClient || !ntNameEn.trim()) return;
+    setTopicFormError(null);
+    if (!selectedClient || !ntNameEn.trim()) {
+      setTopicFormError('Please enter a topic name (English).');
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch('/api/admin/topics', {
@@ -429,22 +467,29 @@ export default function AdminDashboardPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           clientId: selectedClient.id,
-          nameEn: ntNameEn,
-          nameTe: ntNameTe || ntNameEn,
+          nameEn: ntNameEn.trim(),
+          nameTe: ntNameTe.trim() || ntNameEn.trim(),
           script: ntScript,
           voiceId: ntVoiceId,
         }),
       });
-      const data = await res.json();
-      if (res.ok && data.topic) {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setTopicFormError(data.error === 'FORBIDDEN' ? 'Admin session expired.' : 'Could not create topic.');
+        return;
+      }
+      if (data.topic) {
         setTopics((prev) => [...prev, data.topic]);
         setSelectedTopicId(data.topic.id);
         setShowAddTopic(false);
+        setTopicFormError(null);
         setNtNameEn('');
         setNtNameTe('');
         setNtScript('');
         showToast('Topic created');
       }
+    } catch {
+      setTopicFormError('Network error while creating topic.');
     } finally {
       setSaving(false);
     }
@@ -1146,14 +1191,22 @@ export default function AdminDashboardPage() {
       {/* Add Client Modal */}
       <Modal
         open={showAddClient}
-        onClose={() => setShowAddClient(false)}
+        onClose={() => {
+          setShowAddClient(false);
+          setClientFormError(null);
+        }}
         title={t.admin.newClientTitle}
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label={t.admin.companyName}>
+          {clientFormError ? (
+            <div className="sm:col-span-2 p-3 rounded-[var(--radius-sm)] bg-[var(--danger-bg)] border border-[var(--danger-border)] text-xs font-medium text-[var(--danger-text)]">
+              {clientFormError}
+            </div>
+          ) : null}
+          <Field label={`${t.admin.companyName} *`}>
             <Input value={ncCompany} onChange={(e) => setNcCompany(e.target.value)} placeholder="e.g. Sri Sai Clinics" />
           </Field>
-          <Field label={t.admin.sectorEn}>
+          <Field label={`${t.admin.sectorEn} *`}>
             <Input value={ncSectorEn} onChange={(e) => setNcSectorEn(e.target.value)} placeholder="e.g. Healthcare" />
           </Field>
           <Field label={t.admin.sectorTe}>
@@ -1162,10 +1215,10 @@ export default function AdminDashboardPage() {
           <Field label={t.admin.contactName}>
             <Input value={ncContact} onChange={(e) => setNcContact(e.target.value)} />
           </Field>
-          <Field label={t.admin.loginId}>
+          <Field label={`${t.admin.loginId} *`}>
             <Input value={ncLoginId} onChange={(e) => setNcLoginId(e.target.value)} placeholder="sri_sai_clinic" />
           </Field>
-          <Field label={t.admin.password}>
+          <Field label={`${t.admin.password} *`}>
             <Input value={ncPassword} onChange={(e) => setNcPassword(e.target.value)} />
           </Field>
           <Field label={t.admin.openingBalance}>
@@ -1193,11 +1246,19 @@ export default function AdminDashboardPage() {
       {/* Add Topic Modal */}
       <Modal
         open={showAddTopic}
-        onClose={() => setShowAddTopic(false)}
+        onClose={() => {
+          setShowAddTopic(false);
+          setTopicFormError(null);
+        }}
         title={t.admin.addTopic}
       >
         <div className="space-y-4">
-          <Field label="Topic name (English)">
+          {topicFormError ? (
+            <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--danger-bg)] border border-[var(--danger-border)] text-xs font-medium text-[var(--danger-text)]">
+              {topicFormError}
+            </div>
+          ) : null}
+          <Field label="Topic name (English) *">
             <Input value={ntNameEn} onChange={(e) => setNtNameEn(e.target.value)} placeholder="e.g. Renewal Reminder" />
           </Field>
           <Field label="Topic name (Telugu)">

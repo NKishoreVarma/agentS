@@ -72,7 +72,7 @@ export async function POST(req: Request) {
 
     db.topics.push(topic);
     saveDb();
-    void mirrorDocToFirestore(COLLECTIONS.topics, topic.id, topic as unknown as Record<string, unknown>);
+    await mirrorDocToFirestore(COLLECTIONS.topics, topic.id, topic as unknown as Record<string, unknown>);
     return NextResponse.json({ topic }, { status: 201 });
   } catch {
     return NextResponse.json({ error: 'SERVER_ERROR' }, { status: 500 });

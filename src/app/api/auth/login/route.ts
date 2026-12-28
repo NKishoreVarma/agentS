@@ -13,10 +13,16 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'MISSING_CREDENTIALS' }, { status: 400 });
     }
 
-    const db = await ensureFirestoreHydrated();
+    let db = await ensureFirestoreHydrated();
 
-    // Primary lookup against canonical `users` collection (hashed passwords)
-    const userRec = db.users.find((u) => u.loginId.toLowerCase() === loginId);
+    // Primary lookup against canonical `users` collection (hashed passwords).
+    // If not found or password changed on another serverless instance, force-refresh once from Firestore.
+    let userRec = db.users.find((u) => u.loginId.toLowerCase() === loginId);
+    if (!userRec || !verifyPassword(password, userRec.passwordHash)) {
+      db = await ensureFirestoreHydrated({ force: true });
+      userRec = db.users.find((u) => u.loginId.toLowerCase() === loginId);
+    }
+
     if (!userRec || !verifyPassword(password, userRec.passwordHash)) {
       return NextResponse.json({ error: 'INVALID_CREDENTIALS' }, { status: 401 });
     }

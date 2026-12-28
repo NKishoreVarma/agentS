@@ -75,6 +75,8 @@ export async function POST(req: Request) {
     const validContacts: CampaignContact[] = [];
     const now = new Date().toISOString();
 
+    const pendingContactWrites: Promise<void>[] = [];
+
     for (const row of rawContacts) {
       const name = String(row?.name ?? '').trim();
       const normalized = normalizeIndianPhone(String(row?.phone ?? ''));
@@ -97,10 +99,12 @@ export async function POST(req: Request) {
         updatedAt: now,
       };
       db.contacts.push(contactRec);
-      void mirrorDocToFirestore(
-        COLLECTIONS.contacts,
-        contactRecordId,
-        contactRec as unknown as Record<string, unknown>,
+      pendingContactWrites.push(
+        mirrorDocToFirestore(
+          COLLECTIONS.contacts,
+          contactRecordId,
+          contactRec as unknown as Record<string, unknown>,
+        ),
       );
 
       validContacts.push({
@@ -209,11 +213,14 @@ export async function POST(req: Request) {
 
     db.campaigns.unshift(campaign);
     saveDb();
-    void mirrorDocToFirestore(
-      COLLECTIONS.campaigns,
-      campaign.id,
-      campaign as unknown as Record<string, unknown>,
-    );
+    await Promise.all([
+      ...pendingContactWrites,
+      mirrorDocToFirestore(
+        COLLECTIONS.campaigns,
+        campaign.id,
+        campaign as unknown as Record<string, unknown>,
+      ),
+    ]);
 
     const { providerCostInr: _pc, providerCampaignId: _pcid, ...safeCampaign } = campaign;
     return NextResponse.json({

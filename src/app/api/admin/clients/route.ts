@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server';
+import { COLLECTIONS } from '@/lib/firebase/admin';
 import { getSessionUser } from '@/lib/server/auth';
-import { createClientWithTopic, ensureFirestoreHydrated, toSafeClient } from '@/lib/server/store';
+import {
+  createClientWithTopic,
+  ensureFirestoreHydrated,
+  mirrorDocToFirestore,
+  toSafeClient,
+} from '@/lib/server/store';
 import type { CallLanguage, TopicFieldDefinition } from '@/types/domain';
 
 export async function POST(req: Request) {
@@ -19,10 +25,14 @@ export async function POST(req: Request) {
     if (!loginId || !password || !companyName || !sectorEn) {
       return NextResponse.json({ error: 'MISSING_FIELDS' }, { status: 400 });
     }
+    if (password.length < 4) {
+      return NextResponse.json({ error: 'WEAK_PASSWORD' }, { status: 400 });
+    }
 
-    const db = await ensureFirestoreHydrated();
+    const db = await ensureFirestoreHydrated({ force: true });
     if (
       loginId === db.adminAccount.loginId.toLowerCase() ||
+      db.users.some((u) => u.loginId.toLowerCase() === loginId) ||
       db.clients.some((c) => c.loginId.toLowerCase() === loginId)
     ) {
       return NextResponse.json({ error: 'LOGIN_ID_TAKEN' }, { status: 409 });
@@ -41,7 +51,7 @@ export async function POST(req: Request) {
             { key: 'notes', labelEn: 'Summary', labelTe: 'సారాంశం', type: 'text', showInTable: true },
           ];
 
-    const { client, topic } = createClientWithTopic({
+    const { client, user: newUser, topic } = createClientWithTopic({
       loginId,
       password,
       companyName,
@@ -61,8 +71,29 @@ export async function POST(req: Request) {
       fields,
     });
 
+    // Await durable Firestore persistence before returning on serverless (Vercel)
+    const writes: Promise<void>[] = [
+      mirrorDocToFirestore(COLLECTIONS.clients, client.id, client as unknown as Record<string, unknown>),
+      mirrorDocToFirestore(COLLECTIONS.users, newUser.id, newUser as unknown as Record<string, unknown>),
+      mirrorDocToFirestore(COLLECTIONS.topics, topic.id, topic as unknown as Record<string, unknown>),
+    ];
+    const openingTx = db.transactions.find(
+      (tx) => tx.clientId === client.id && tx.description === 'Opening wallet balance',
+    );
+    if (openingTx) {
+      writes.push(
+        mirrorDocToFirestore(
+          COLLECTIONS.walletLedger,
+          openingTx.id,
+          openingTx as unknown as Record<string, unknown>,
+        ),
+      );
+    }
+    await Promise.all(writes);
+
     return NextResponse.json({ client: toSafeClient(client), topic }, { status: 201 });
-  } catch {
+  } catch (err) {
+    console.error('[ScaleAgent] Failed to create client:', err);
     return NextResponse.json({ error: 'SERVER_ERROR' }, { status: 500 });
   }
 }

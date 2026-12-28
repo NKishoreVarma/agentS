@@ -20,7 +20,7 @@ export async function PATCH(
   }
 
   const { id } = await context.params;
-  const db = await ensureFirestoreHydrated();
+  const db = await ensureFirestoreHydrated({ force: true });
   const client = db.clients.find((c) => c.id === id);
   if (!client) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
 
@@ -38,13 +38,16 @@ export async function PATCH(
       client.enabledLanguages = body.enabledLanguages as CallLanguage[];
     }
 
+    const pendingWrites: Promise<void>[] = [];
     const userRec = db.users.find((u) => u.clientId === client.id);
     if (typeof body.active === 'boolean') {
       client.active = body.active;
       if (userRec) {
         userRec.active = body.active;
         userRec.updatedAt = now;
-        void mirrorDocToFirestore(COLLECTIONS.users, userRec.id, userRec as unknown as Record<string, unknown>);
+        pendingWrites.push(
+          mirrorDocToFirestore(COLLECTIONS.users, userRec.id, userRec as unknown as Record<string, unknown>),
+        );
       }
     }
     if (typeof body.activeTopicId === 'string') {
@@ -57,13 +60,15 @@ export async function PATCH(
       if (userRec) {
         userRec.passwordHash = newHash;
         userRec.updatedAt = now;
-        void mirrorDocToFirestore(COLLECTIONS.users, userRec.id, userRec as unknown as Record<string, unknown>);
+        pendingWrites.push(
+          mirrorDocToFirestore(COLLECTIONS.users, userRec.id, userRec as unknown as Record<string, unknown>),
+        );
       }
     }
 
     if (typeof body.adjustAmountInr === 'number' && body.adjustAmountInr !== 0) {
       const delta = Number(body.adjustAmountInr.toFixed(2));
-      appendWalletLedgerEntry({
+      const tx = appendWalletLedgerEntry({
         client,
         type: delta >= 0 ? 'credit' : 'debit',
         amountInr: Math.abs(delta),
@@ -72,11 +77,18 @@ export async function PATCH(
           (delta >= 0 ? 'Admin wallet top-up' : 'Admin wallet adjustment'),
         createdBy: user.loginId,
       });
+      pendingWrites.push(
+        mirrorDocToFirestore(COLLECTIONS.walletLedger, tx.id, tx as unknown as Record<string, unknown>),
+        mirrorDocToFirestore(COLLECTIONS.clients, client.id, client as unknown as Record<string, unknown>),
+      );
     } else {
       client.updatedAt = now;
       saveDb();
-      void mirrorDocToFirestore(COLLECTIONS.clients, client.id, client as unknown as Record<string, unknown>);
+      pendingWrites.push(
+        mirrorDocToFirestore(COLLECTIONS.clients, client.id, client as unknown as Record<string, unknown>),
+      );
     }
+    await Promise.all(pendingWrites);
 
     return NextResponse.json({
       client: toSafeClient(client),

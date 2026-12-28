@@ -32,10 +32,13 @@ let hydratingPromise: Promise<void> | null = null;
  * when Firebase Admin credentials are configured. Ensures Vercel serverless deploys
  * share durable live state across instances without relying on local disk.
  */
-export async function ensureFirestoreHydrated(): Promise<DatabaseState> {
+export async function ensureFirestoreHydrated(options?: {
+  force?: boolean;
+}): Promise<DatabaseState> {
   const fsDb = getFirestoreAdmin();
   const state = loadState();
-  if (!fsDb || firestoreHydrated) return state;
+  if (!fsDb) return state;
+  if (firestoreHydrated && !options?.force) return state;
 
   if (!hydratingPromise) {
     hydratingPromise = (async () => {

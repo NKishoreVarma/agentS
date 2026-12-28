@@ -32,7 +32,7 @@ export async function PATCH(
     }
     topic.updatedAt = new Date().toISOString();
     saveDb();
-    void mirrorDocToFirestore(COLLECTIONS.topics, topic.id, topic as unknown as Record<string, unknown>);
+    await mirrorDocToFirestore(COLLECTIONS.topics, topic.id, topic as unknown as Record<string, unknown>);
     return NextResponse.json({ topic });
   } catch {
     return NextResponse.json({ error: 'SERVER_ERROR' }, { status: 500 });

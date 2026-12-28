@@ -9,7 +9,7 @@ export async function GET() {
     return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
   }
 
-  const db = await ensureFirestoreHydrated();
+  const db = await ensureFirestoreHydrated({ force: true });
   const providerCostPerMin = db.settings.providerCostPerMinInr;
 
   // Aggregate usage, revenue (client charges), upstream cost, and margin per client

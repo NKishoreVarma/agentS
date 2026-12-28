@@ -35,7 +35,7 @@ export async function PATCH(req: Request) {
     }
     db.settings.updatedAt = new Date().toISOString();
     saveDb();
-    void mirrorDocToFirestore(
+    await mirrorDocToFirestore(
       COLLECTIONS.settings,
       db.settings.id,
       db.settings as unknown as Record<string, unknown>,

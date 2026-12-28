@@ -4,6 +4,26 @@ import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 let adminApp: App | null = null;
 let adminDb: Firestore | null = null;
 
+function stripOuterQuotes(raw: string): string {
+  const trimmed = raw.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+function parseServiceAccountJson(rawEnv: string): Record<string, unknown> {
+  const cleaned = stripOuterQuotes(rawEnv);
+  const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+  if (typeof parsed.private_key === 'string') {
+    parsed.private_key = parsed.private_key.replace(/\\n/g, '\n');
+  }
+  return parsed;
+}
+
 /**
  * Checks whether Firebase Admin SDK credentials are configured in server env.
  * Never exposes any keys to client bundles.
@@ -21,17 +41,21 @@ export function getFirestoreAdmin(): Firestore | null {
   if (adminDb) return adminDb;
 
   try {
+    const projectIdEnv = stripOuterQuotes(
+      process.env.FIREBASE_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || '',
+    );
     if (getApps().length > 0) {
       adminApp = getApps()[0];
     } else if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
-      const parsed = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY);
+      const parsed = parseServiceAccountJson(process.env.FIREBASE_SERVICE_ACCOUNT_KEY);
       adminApp = initializeApp({
         credential: cert(parsed),
-        projectId: parsed.project_id || process.env.FIREBASE_PROJECT_ID,
+        projectId:
+          (typeof parsed.project_id === 'string' && parsed.project_id) || projectIdEnv || undefined,
       });
     } else {
       adminApp = initializeApp({
-        projectId: process.env.FIREBASE_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+        projectId: projectIdEnv || undefined,
       });
     }
     adminDb = getFirestore(adminApp);
