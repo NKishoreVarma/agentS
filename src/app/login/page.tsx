@@ -107,40 +107,55 @@ export default function LoginPage() {
 
       <main className="relative z-10 flex-1 flex items-center justify-center p-4 sm:p-8">
         <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-[var(--radius-xl)] border border-[var(--border-strong)] bg-[var(--surface)] backdrop-blur-2xl shadow-[var(--specular),var(--shadow-lg)] overflow-hidden">
-          {/* Editorial Textured Prism Left Panel */}
+          {/* Editorial Portal Left Panel (Cosmic Prism in Dark · Surreal Cloud Doorway in Light) */}
           <section className="relative hidden lg:flex lg:col-span-5 flex-col justify-between p-9 border-r border-[var(--border)] bg-gradient-to-br from-[#060b16]/85 via-[#0a1830]/65 to-[#0b0e16]/88 text-[#f5f7fb] overflow-hidden">
+            {/* Light-mode poetic doorway into halftone clouds */}
+            <img
+              src="/images/light-doorway.jpg"
+              alt=""
+              aria-hidden="true"
+              className="only-light pointer-events-none select-none absolute inset-0 h-full w-full object-cover object-bottom"
+            />
             <div
-              className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-[#38bdf8]/20 blur-3xl"
+              className="only-light pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0c253d]/82 via-[#0f2942]/36 to-[#0e2012]/76"
+              aria-hidden="true"
+            />
+
+            {/* Dark-mode prism glows */}
+            <div
+              className="only-dark pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-[#38bdf8]/20 blur-3xl"
               aria-hidden="true"
             />
             <div
-              className="pointer-events-none absolute -left-20 bottom-6 h-52 w-52 rounded-full bg-[#fdba74]/16 blur-3xl"
+              className="only-dark pointer-events-none absolute -left-20 bottom-6 h-52 w-52 rounded-full bg-[#fdba74]/16 blur-3xl"
               aria-hidden="true"
             />
             <div className="relative z-10 space-y-5">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/8 border border-white/14 font-mono text-[10px] uppercase tracking-[0.16em] text-[#bae6fd]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#38bdf8]" />
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#071525]/55 backdrop-blur-md border border-white/20 font-mono text-[10px] uppercase tracking-[0.16em] text-[#e0f2fe]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#7dd3fc]" />
                 {t.brand} &middot; Operations
               </div>
-              <h1 className="font-display text-[38px] leading-[1.06] tracking-[-0.02em] text-white">
+              <h1 className="font-display text-[38px] leading-[1.06] tracking-[-0.02em] text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.42)]">
                 {t.login.heroTitle}
               </h1>
-              <p className="text-sm leading-relaxed text-[#cbd5e1]">
+              <p className="text-sm leading-relaxed text-white/90 drop-shadow-[0_1px_10px_rgba(0,0,0,0.4)]">
                 {t.login.heroSubtitle}
               </p>
             </div>
 
-            <div className="relative z-10 pt-8 mt-8 border-t border-white/12 space-y-3">
+            <div className="relative z-10 pt-6 mt-8 border-t border-white/20 space-y-3">
               {[
                 { k: 'LANGUAGES', v: 'Telugu · English · Hindi · Tamil · Odia · Bengali' },
                 { k: 'BILLING', v: 'Connected minutes · Prepaid INR ledger' },
                 { k: 'OUTPUT', v: 'Structured rows · Audio · Transcript · Excel' },
               ].map((item) => (
                 <div key={item.k} className="space-y-0.5">
-                  <div className="font-mono text-[10px] tracking-[0.14em] text-[#7dd3fc]">
+                  <div className="font-mono text-[10px] tracking-[0.14em] text-[#bae6fd] drop-shadow-[0_1px_6px_rgba(0,0,0,0.5)]">
                     {item.k}
                   </div>
-                  <div className="text-xs font-medium text-[#e2e8f0]">{item.v}</div>
+                  <div className="text-xs font-medium text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.5)]">
+                    {item.v}
+                  </div>
                 </div>
               ))}
             </div>

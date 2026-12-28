@@ -119,88 +119,90 @@
   --font-sans: var(--font-en);
 }
 
-/* Optional Sunlit Frosted Prism (Light Mode) */
+/* Sunlit Painterly Cloud Atlas (Light Mode — matches uploaded cloud & risograph textures) */
 [data-theme="light"] {
-  --bg: #eef2f7;
-  --surface: rgba(255, 255, 255, 0.76);
-  --surface-elevated: rgba(255, 255, 255, 0.9);
-  --surface-muted: rgba(15, 23, 42, 0.05);
-  --surface-hover: rgba(15, 23, 42, 0.075);
-  --border: rgba(15, 23, 42, 0.1);
-  --border-strong: rgba(15, 23, 42, 0.18);
-  --specular: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --bg: #e8f1f8;
+  --surface: rgba(252, 253, 255, 0.72);
+  --surface-elevated: rgba(255, 255, 255, 0.88);
+  --surface-muted: rgba(18, 52, 86, 0.055);
+  --surface-hover: rgba(18, 52, 86, 0.085);
+  --border: rgba(18, 52, 86, 0.12);
+  --border-strong: rgba(18, 52, 86, 0.22);
+  --specular: inset 0 1px 0 rgba(255, 255, 255, 0.92);
 
-  --text: #0b1120;
-  --text-secondary: #334155;
-  --text-muted: #5b697e;
-  --text-inverse: #f8fafc;
+  --text: #0d1f33;
+  --text-secondary: #26415c;
+  --text-muted: #506a82;
+  --text-inverse: #f8fbfe;
 
-  --teal-badge-text: #0369a1;
-  --coral-badge-text: #c2410c;
-  --teal-50: rgba(14, 165, 233, 0.1);
-  --teal-100: rgba(14, 165, 233, 0.18);
-  --teal-200: rgba(14, 165, 233, 0.28);
-  --coral-50: rgba(249, 115, 22, 0.1);
-  --coral-100: rgba(249, 115, 22, 0.24);
-  --coral-700: #c2410c;
+  --teal-badge-text: #164f7c;
+  --coral-badge-text: #a24614;
+  --teal-50: rgba(29, 100, 150, 0.1);
+  --teal-100: rgba(29, 100, 150, 0.18);
+  --teal-200: rgba(29, 100, 150, 0.26);
+  --coral-50: rgba(194, 86, 26, 0.1);
+  --coral-100: rgba(194, 86, 26, 0.22);
+  --coral-700: #9a3e10;
 
-  --success-bg: rgba(16, 185, 129, 0.11);
-  --success-text: #047857;
-  --success-border: rgba(16, 185, 129, 0.28);
+  --success-bg: rgba(22, 128, 86, 0.1);
+  --success-text: #116241;
+  --success-border: rgba(22, 128, 86, 0.25);
 
-  --warning-bg: rgba(245, 158, 11, 0.12);
-  --warning-text: #b45309;
-  --warning-border: rgba(245, 158, 11, 0.3);
+  --warning-bg: rgba(194, 114, 18, 0.11);
+  --warning-text: #924f08;
+  --warning-border: rgba(194, 114, 18, 0.26);
 
-  --danger-bg: rgba(225, 29, 72, 0.1);
-  --danger-text: #be123c;
-  --danger-border: rgba(225, 29, 72, 0.24);
+  --danger-bg: rgba(190, 42, 62, 0.09);
+  --danger-text: #9b1c2e;
+  --danger-border: rgba(190, 42, 62, 0.22);
 
-  --info-bg: rgba(2, 132, 199, 0.1);
-  --info-text: #0369a1;
-  --info-border: rgba(2, 132, 199, 0.24);
+  --info-bg: rgba(29, 100, 150, 0.11);
+  --info-text: #154e78;
+  --info-border: rgba(29, 100, 150, 0.24);
 
-  --primary: #0b1120;
-  --primary-hover: #1e293b;
-  --primary-soft: rgba(14, 165, 233, 0.1);
-  --primary-text: #ffffff;
+  --primary: #0f2942;
+  --primary-hover: #193e61;
+  --primary-soft: rgba(29, 100, 150, 0.11);
+  --primary-text: #f9fcff;
 
-  --accent: #0284c7;
-  --accent-hover: #0369a1;
-  --accent-soft: rgba(14, 165, 233, 0.12);
+  --accent: #1d6496;
+  --accent-hover: #154e78;
+  --accent-soft: rgba(29, 100, 150, 0.12);
 
-  --shadow-xs: 0 1px 0 rgba(15, 23, 42, 0.04);
-  --shadow-sm: 0 6px 20px rgba(15, 23, 42, 0.06);
-  --shadow-md: 0 14px 36px rgba(15, 23, 42, 0.09);
-  --shadow-lg: 0 24px 60px rgba(15, 23, 42, 0.14);
+  --shadow-xs: 0 1px 0 rgba(13, 31, 51, 0.05);
+  --shadow-sm: 0 8px 26px rgba(18, 52, 86, 0.09);
+  --shadow-md: 0 16px 42px rgba(18, 52, 86, 0.12);
+  --shadow-lg: 0 26px 64px rgba(18, 52, 86, 0.18);
 }
 
-/* CosmicBackdrop calibration per theme */
-.prism-scrim-light {
+/* Dual-world backdrop switcher (zero flash) */
+.backdrop-dark {
+  opacity: 1;
+}
+
+.backdrop-light {
+  opacity: 0;
+}
+
+[data-theme="light"] .backdrop-dark {
+  opacity: 0;
+}
+
+[data-theme="light"] .backdrop-light {
+  opacity: 1;
+}
+
+/* Theme-specific art helper classes */
+.only-light {
   display: none;
 }
 
-[data-theme="light"] .prism-scrim-dark,
-[data-theme="light"] .prism-edge-glow {
-  display: none;
-}
-
-[data-theme="light"] .prism-scrim-light {
+[data-theme="light"] .only-light {
   display: block;
-  background:
-    radial-gradient(circle at 72% 18%, rgba(253, 186, 116, 0.28) 0%, transparent 48%),
-    radial-gradient(circle at 18% 82%, rgba(56, 189, 248, 0.25) 0%, transparent 50%),
-    linear-gradient(180deg, rgba(245, 248, 253, 0.68) 0%, rgba(235, 241, 249, 0.8) 100%);
 }
 
-[data-theme="light"] .prism-img-light-hero {
-  opacity: 0.42 !important;
-  filter: saturate(1.3) brightness(1.35) invert(0.02);
-}
-
-[data-theme="light"] .prism-img-light-app {
-  opacity: 0.26 !important;
-  filter: saturate(1.25) brightness(1.32);
+[data-theme="light"] .only-dark {
+  display: none;
 }
 
 /* Authentic tactile analog film grain overlay */
@@ -212,8 +214,18 @@
 }
 
 [data-theme="light"] .prism-grain {
-  opacity: 0.06;
+  opacity: 0.075;
   mix-blend-mode: multiply;
+}
+
+/* Subtle light-mode editorial announcement ribbon & white-mode polish */
+[data-theme="light"] .sa-ribbon {
+  background: linear-gradient(90deg, rgba(15, 41, 66, 0.92), rgba(29, 100, 150, 0.9), rgba(21, 78, 120, 0.92)) !important;
+}
+
+[data-theme="light"] .sa-light-cloud-badge {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: rgba(18, 52, 86, 0.16);
 }
 
 html[lang="te"] {

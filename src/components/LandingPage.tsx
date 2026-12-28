@@ -313,7 +313,7 @@ export function LandingPage() {
 
       {/* 1. Slim Prism Announcement Bar */}
       {showBanner ? (
-        <div className="relative z-40 h-10 bg-gradient-to-r from-[#0b1f3f]/90 via-[#154580]/85 to-[#2c1d18]/90 backdrop-blur-md border-b border-white/10 text-[#f5f7fb] flex items-center justify-center px-10 text-xs font-medium">
+        <div className="sa-ribbon relative z-40 h-10 bg-gradient-to-r from-[#0b1f3f]/90 via-[#154580]/85 to-[#2c1d18]/90 backdrop-blur-md border-b border-white/10 text-[#f5f7fb] flex items-center justify-center px-10 text-xs font-medium">
           <div className="flex items-center gap-2 truncate">
             <span className="h-1.5 w-1.5 rounded-full bg-[#38bdf8] shadow-[0_0_8px_#38bdf8] shrink-0" />
             <span className="truncate">
@@ -488,10 +488,10 @@ export function LandingPage() {
             {/* Left Copy */}
             <div className="lg:col-span-6 space-y-6">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] backdrop-blur-xl text-xs font-medium text-[var(--text-secondary)] shadow-[var(--specular)]">
-                <Sparkles className="h-3.5 w-3.5 text-[#38bdf8]" />
+                <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
                 <span>6 Indian languages</span>
                 <span className="opacity-40">&middot;</span>
-                <span className="font-mono text-[11px] text-[#fdba74]">Prepaid INR</span>
+                <span className="font-mono text-[11px] font-semibold text-[var(--coral-badge-text)]">Prepaid INR</span>
               </div>
 
               <h1 className="font-display text-[50px] sm:text-[66px] lg:text-[74px] leading-[0.97] tracking-[-0.025em] text-[var(--text)] drop-shadow-[0_4px_24px_rgba(0,0,0,0.3)]">
@@ -520,17 +520,29 @@ export function LandingPage() {
               </div>
             </div>
 
-            {/* Right Interactive Live-Call Frosted Prism Card */}
+            {/* Right Interactive Live-Call Card (Cosmic Prism in Dark · Risograph Crosshatch in Light) */}
             <div className="lg:col-span-6">
               <div
-                className={`relative rounded-[26px] p-5 sm:p-6 min-h-[470px] sm:min-h-[520px] flex flex-col justify-between bg-gradient-to-br ${persona.accent} backdrop-blur-2xl border border-white/16 text-white overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_28px_72px_rgba(0,0,0,0.48)] transition-all duration-500`}
+                className={`relative rounded-[26px] p-5 sm:p-6 min-h-[470px] sm:min-h-[520px] flex flex-col justify-between bg-gradient-to-br ${persona.accent} backdrop-blur-2xl border border-white/20 text-white overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_28px_72px_rgba(15,41,66,0.34)] transition-all duration-500`}
               >
+                {/* Light-mode tactile vintage cross-hatch cloud engraving inside call card */}
+                <img
+                  src="/images/light-crosshatch.jpg"
+                  alt=""
+                  aria-hidden="true"
+                  className="only-light pointer-events-none select-none absolute inset-0 h-full w-full object-cover opacity-55 mix-blend-luminosity"
+                />
                 <div
-                  className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#38bdf8]/22 blur-3xl pointer-events-none"
+                  className="only-light pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0f2f4d]/72 via-[#194a73]/54 to-[#0d2236]/82"
+                  aria-hidden="true"
+                />
+
+                <div
+                  className="only-dark absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#38bdf8]/22 blur-3xl pointer-events-none"
                   aria-hidden="true"
                 />
                 <div
-                  className="absolute -left-24 -bottom-24 h-64 w-64 rounded-full bg-[#fdba74]/16 blur-3xl pointer-events-none"
+                  className="only-dark absolute -left-24 -bottom-24 h-64 w-64 rounded-full bg-[#fdba74]/16 blur-3xl pointer-events-none"
                   aria-hidden="true"
                 />
 
@@ -691,16 +703,26 @@ export function LandingPage() {
               </div>
             </div>
 
-            {/* Bento 2 — Prism Highlight */}
-            <div className="rounded-[18px] p-6 bg-gradient-to-br from-[#0c264a]/80 via-[#0d1c33]/75 to-[#2b1a14]/70 backdrop-blur-2xl border border-[#38bdf8]/28 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),var(--shadow-sm)] flex flex-col justify-between min-h-[340px]">
-              <div className="grid grid-cols-2 gap-2">
+            {/* Bento 2 — Prism Highlight (Dark) · Dithered Halftone Cloud Print (Light) */}
+            <div className="relative overflow-hidden rounded-[18px] p-6 bg-gradient-to-br from-[#0c264a]/80 via-[#0d1c33]/75 to-[#2b1a14]/70 backdrop-blur-2xl border border-[#38bdf8]/28 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),var(--shadow-sm)] flex flex-col justify-between min-h-[340px]">
+              <img
+                src="/images/light-halftone.jpg"
+                alt=""
+                aria-hidden="true"
+                className="only-light pointer-events-none select-none absolute inset-0 h-full w-full object-cover opacity-90"
+              />
+              <div
+                className="only-light pointer-events-none absolute inset-0 bg-gradient-to-b from-[#17467a]/35 via-[#17467a]/45 to-[#0f2942]/86"
+                aria-hidden="true"
+              />
+              <div className="relative z-10 grid grid-cols-2 gap-2">
                 {['తెలుగు', 'English', 'हिन्दी', 'தமிழ்', 'ଓଡ଼ିଆ', 'বাংলা'].map((l, i) => (
                   <div
                     key={l}
                     className={`px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between ${
                       i === 0
                         ? 'bg-[#f5f7fb] text-[#05080f] shadow-sm'
-                        : 'bg-white/10 text-white border border-white/15'
+                        : 'bg-white/15 backdrop-blur-md text-white border border-white/25'
                     }`}
                   >
                     <span>{l}</span>
@@ -708,9 +730,9 @@ export function LandingPage() {
                   </div>
                 ))}
               </div>
-              <div className="pt-6 space-y-1.5">
+              <div className="relative z-10 pt-6 space-y-1.5">
                 <h3 className="text-lg font-semibold text-white">6 Indian Languages Per Number</h3>
-                <p className="text-sm text-[#cbd5e1] leading-relaxed">
+                <p className="text-sm text-[#dbeafe] leading-relaxed">
                   Choose a single language for the entire batch or set a different spoken language on every individual row.
                 </p>
               </div>
@@ -980,10 +1002,20 @@ export function LandingPage() {
               src="/images/cosmic-prism-desktop.jpg"
               alt=""
               aria-hidden="true"
-              className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover opacity-35"
+              className="only-dark pointer-events-none select-none absolute inset-0 h-full w-full object-cover opacity-35"
+            />
+            <img
+              src="/images/light-crosshatch.jpg"
+              alt=""
+              aria-hidden="true"
+              className="only-light pointer-events-none select-none absolute inset-0 h-full w-full object-cover opacity-88"
             />
             <div
-              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#05080f]/55 via-transparent to-[#05080f]/75"
+              className="only-dark pointer-events-none absolute inset-0 bg-gradient-to-b from-[#05080f]/55 via-transparent to-[#05080f]/75"
+              aria-hidden="true"
+            />
+            <div
+              className="only-light pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0e2d4a]/48 via-[#0e2d4a]/24 to-[#0b233a]/58"
               aria-hidden="true"
             />
 
@@ -1311,10 +1343,16 @@ export function LandingPage() {
         </section>
       </main>
 
-      {/* 12. Rounded-Top Frosted Mega Footer */}
+      {/* 12. Rounded-Top Frosted Mega Footer (Halftone Cloud Wash in Light Mode) */}
       <footer className="relative z-10 max-w-[1200px] mx-auto px-2 sm:px-6">
-        <div className="rounded-t-[28px] bg-[var(--surface)] backdrop-blur-2xl border border-b-0 border-[var(--border)] shadow-[var(--specular)] px-6 sm:px-12 pt-14 pb-10 space-y-12 overflow-hidden">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-[var(--border)]">
+        <div className="relative rounded-t-[28px] bg-[var(--surface)] backdrop-blur-2xl border border-b-0 border-[var(--border)] shadow-[var(--specular)] px-6 sm:px-12 pt-14 pb-10 space-y-12 overflow-hidden">
+          <img
+            src="/images/light-halftone.jpg"
+            alt=""
+            aria-hidden="true"
+            className="only-light pointer-events-none select-none absolute inset-0 h-full w-full object-cover opacity-20 mix-blend-multiply"
+          />
+          <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-[var(--border)]">
             <h3 className="md:col-span-3 font-display text-3xl text-[var(--text-muted)]">Platform</h3>
             <div className="md:col-span-9 grid grid-cols-2 sm:grid-cols-3 gap-6 text-sm text-[var(--text-secondary)]">
               <div className="space-y-2.5">
@@ -1340,7 +1378,7 @@ export function LandingPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-[var(--border)]">
+          <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-[var(--border)]">
             <h3 className="md:col-span-3 font-display text-3xl text-[var(--text-muted)]">Sectors</h3>
             <div className="md:col-span-9 flex flex-wrap gap-x-8 gap-y-2.5 text-sm text-[var(--text-secondary)]">
               {SECTORS.map((s) => (
@@ -1356,13 +1394,13 @@ export function LandingPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--text-muted)]">
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--text-muted)]">
             <span>&copy; {new Date().getFullYear()} Scale Agent. All rights reserved.</span>
             <span>Multilingual AI Voice Operations &middot; Built for India</span>
           </div>
 
           <div
-            className="font-display text-[clamp(56px,14vw,180px)] leading-[0.82] tracking-[-0.04em] text-[var(--text)]/[0.08] select-none text-center -mb-6 pt-2"
+            className="relative z-10 font-display text-[clamp(56px,14vw,180px)] leading-[0.82] tracking-[-0.04em] text-[var(--text)]/[0.08] select-none text-center -mb-6 pt-2"
             aria-hidden="true"
           >
             Scale Agent
