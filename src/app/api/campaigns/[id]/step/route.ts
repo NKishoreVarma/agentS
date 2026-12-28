@@ -10,6 +10,7 @@ import {
   toSafeClient,
 } from '@/lib/server/store';
 import { COLLECTIONS } from '@/lib/firebase/admin';
+import { sanitizeCampaignForRole, syncPendingCampaignCalls } from '@/lib/server/call-sync';
 import { getVoiceProvider } from '@/lib/server/voice-provider';
 
 /**
@@ -39,8 +40,9 @@ export async function POST(
   }
 
   if (campaign.status !== 'running') {
+    await syncPendingCampaignCalls([campaign]);
     return NextResponse.json({
-      campaign,
+      campaign: sanitizeCampaignForRole(campaign, user.role),
       client: toSafeClient(client),
       processed: false,
     });
@@ -50,14 +52,24 @@ export async function POST(
   const now = new Date().toISOString();
 
   if (nextIndex === -1) {
-    campaign.status = 'completed';
-    campaign.completedAt = now;
-    campaign.updatedAt = now;
-    saveDb();
+    await syncPendingCampaignCalls([campaign]);
+    const stillCalling = campaign.contacts.some((cnt) => cnt.callStatus === 'calling');
+    if (!stillCalling && campaign.status === 'running') {
+      campaign.status = 'completed';
+      campaign.completedAt = now;
+      campaign.updatedAt = now;
+      saveDb();
+      await mirrorDocToFirestore(
+        COLLECTIONS.campaigns,
+        campaign.id,
+        campaign as unknown as Record<string, unknown>,
+      );
+    }
     return NextResponse.json({
-      campaign,
+      campaign: sanitizeCampaignForRole(campaign, user.role),
       client: toSafeClient(client),
       processed: false,
+      awaitingWebhook: stillCalling,
     });
   }
 
@@ -105,15 +117,17 @@ export async function POST(
 
     if (result.pendingWebhook) {
       contact.callStatus = 'calling';
+      contact.providerCallId = result.providerCallId;
+      contact.dispatchedAt = now;
       campaign.updatedAt = now;
       saveDb();
-      void mirrorDocToFirestore(
+      await mirrorDocToFirestore(
         COLLECTIONS.campaigns,
         campaign.id,
         campaign as unknown as Record<string, unknown>,
       );
       return NextResponse.json({
-        campaign,
+        campaign: sanitizeCampaignForRole(campaign, user.role),
         client: toSafeClient(client),
         processed: false,
         awaitingWebhook: true,
@@ -132,9 +146,8 @@ export async function POST(
       providerCallId: result.providerCallId,
     });
 
-    const { providerCostInr: _pc, providerCampaignId: _pcid, ...safeCampaign } = campaign;
     return NextResponse.json({
-      campaign: user.role === 'admin' ? campaign : safeCampaign,
+      campaign: sanitizeCampaignForRole(campaign, user.role),
       client: toSafeClient(updatedClient),
       processed: true,
       lastContactId: contact.id,
@@ -156,7 +169,7 @@ export async function POST(
     return NextResponse.json(
       {
         error: errMsg,
-        campaign,
+        campaign: sanitizeCampaignForRole(campaign, user.role),
         client: toSafeClient(client),
       },
       { status: 500 },

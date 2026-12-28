@@ -57,6 +57,23 @@ export default function ResultsPage() {
     };
   }, []);
 
+  // Poll automatically while any call is still in `calling` state
+  useEffect(() => {
+    const hasCalling = campaigns.some((c) => c.contacts.some((x) => x.callStatus === 'calling'));
+    if (!hasCalling) return;
+    const timer = setTimeout(() => {
+      fetch('/api/campaigns', { cache: 'no-store' })
+        .then((res) => res.json())
+        .then((data) => {
+          if (Array.isArray(data.campaigns)) {
+            setCampaigns(data.campaigns);
+          }
+        })
+        .catch(() => {});
+    }, 6000);
+    return () => clearTimeout(timer);
+  }, [campaigns]);
+
   const allRows = useMemo<ResultRow[]>(() => {
     const out: ResultRow[] = [];
     for (const camp of campaigns) {
@@ -161,8 +178,11 @@ export default function ResultsPage() {
             <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
               <option value="all">{t.results.allStatuses}</option>
               <option value="interested">{t.live.statusInterested}</option>
+              <option value="answered">{t.live.statusAnswered}</option>
               <option value="not_interested">{t.live.statusNotInterested}</option>
               <option value="no_answer">{t.live.statusNoAnswer}</option>
+              <option value="calling">{t.live.statusCalling}</option>
+              <option value="failed">{t.live.statusFailed}</option>
             </Select>
 
             <Select value={langFilter} onChange={(e) => setLangFilter(e.target.value)}>

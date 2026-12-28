@@ -9,6 +9,7 @@ import {
   toSafeClient,
 } from '@/lib/server/store';
 import { COLLECTIONS } from '@/lib/firebase/admin';
+import { sanitizeCampaignForRole, syncPendingCampaignCalls } from '@/lib/server/call-sync';
 import { getVoiceProvider } from '@/lib/server/voice-provider';
 import {
   normalizeIndianPhone,
@@ -28,21 +29,19 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const clientIdFilter = url.searchParams.get('clientId');
 
-  // Clients strictly see only their own campaigns and never receive providerCostInr
-  const campaigns = db.campaigns
+  // Clients strictly see only their own campaigns and never receive providerCostInr or upstream IDs
+  const filteredCampaigns = db.campaigns
     .filter((c) => {
       if (user.role === 'admin') {
         return clientIdFilter ? c.clientId === clientIdFilter : true;
       }
       return c.clientId === user.clientId;
     })
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .map((c) => {
-      if (user.role === 'admin') return c;
-      const { providerCostInr: _pc, providerCampaignId: _pcid, ...safeCampaign } = c;
-      return safeCampaign;
-    });
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
+  await syncPendingCampaignCalls(filteredCampaigns);
+
+  const campaigns = filteredCampaigns.map((c) => sanitizeCampaignForRole(c, user.role));
   return NextResponse.json({ campaigns });
 }
 

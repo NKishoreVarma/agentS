@@ -164,6 +164,9 @@ export interface CampaignContact {
   extractedFields: Record<string, string | number | boolean | null>;
   transcript: TranscriptTurn[];
   recordingUrl: string | null;
+  providerCallId?: string | null;
+  interactionId?: string | null;
+  dispatchedAt?: string | null;
   calledAt: string | null;
 }
 
@@ -187,6 +190,7 @@ export interface CallRecord {
   transcript: TranscriptTurn[];
   recordingUrl: string | null;
   providerCallId: string | null;
+  interactionId?: string | null;
   errorMessage: string | null;
   webhookProcessed: boolean;
   calledAt: string | null;

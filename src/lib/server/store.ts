@@ -1200,6 +1200,7 @@ export function applyCallResultAndBill(params: {
   transcript: CallRecord['transcript'];
   recordingUrl: string | null;
   providerCallId?: string | null;
+  interactionId?: string | null;
   errorMessage?: string | null;
 }): { callRecord: CallRecord; ledgerEntry: WalletTransaction | null; client: ClientAccount } {
   const db = getDb();
@@ -1239,6 +1240,12 @@ export function applyCallResultAndBill(params: {
   contact.extractedFields = params.extractedFields;
   contact.transcript = params.transcript;
   contact.recordingUrl = params.recordingUrl;
+  if (params.providerCallId !== undefined) {
+    contact.providerCallId = params.providerCallId;
+  }
+  if (params.interactionId !== undefined) {
+    contact.interactionId = params.interactionId;
+  }
   contact.calledAt = now;
 
   params.campaign.actualCostInr = Number((params.campaign.actualCostInr + clientChargeInr).toFixed(2));
@@ -1277,7 +1284,8 @@ export function applyCallResultAndBill(params: {
     extractedFields: params.extractedFields,
     transcript: params.transcript,
     recordingUrl: params.recordingUrl,
-    providerCallId: params.providerCallId ?? null,
+    providerCallId: params.providerCallId ?? contact.providerCallId ?? null,
+    interactionId: params.interactionId ?? contact.interactionId ?? null,
     errorMessage: params.errorMessage ?? null,
     webhookProcessed: true,
     calledAt: now,
@@ -1292,8 +1300,10 @@ export function applyCallResultAndBill(params: {
     db.calls.unshift(callRecord);
   }
 
-  const stillQueued = params.campaign.contacts.some((cnt) => cnt.callStatus === 'queued');
-  if (!stillQueued && params.campaign.status === 'running') {
+  const stillPending = params.campaign.contacts.some(
+    (cnt) => cnt.callStatus === 'queued' || cnt.callStatus === 'calling',
+  );
+  if (!stillPending && params.campaign.status === 'running') {
     params.campaign.status = 'completed';
     params.campaign.completedAt = now;
   }

@@ -11,6 +11,7 @@ import {
   Pause,
   PhoneCall,
   Play,
+  RefreshCw,
   Square,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
@@ -33,42 +34,76 @@ import {
 
 export default function LiveCampaignPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { setClient } = useAuth();
+  const { refresh: refreshAuth, setClient } = useAuth();
   const { lang, t } = useLanguage();
 
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [topic, setTopic] = useState<TopicConfig | null>(null);
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
   const [stepping, setStepping] = useState(false);
   const [controlling, setControlling] = useState(false);
   const [activeContact, setActiveContact] = useState<CampaignContact | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pollRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const prevCallingCountRef = useRef<number>(0);
 
-  const loadCampaign = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/campaigns/${id}`, { cache: 'no-store' });
-      if (!res.ok) {
-        setErrorMsg('Campaign not found.');
-        return;
+  const loadCampaign = useCallback(
+    async (opts?: { forceSync?: boolean; silent?: boolean }) => {
+      if (!opts?.silent) setSyncing(true);
+      try {
+        const qs = opts?.forceSync ? '?sync=1' : '';
+        const res = await fetch(`/api/campaigns/${id}${qs}`, { cache: 'no-store' });
+        if (!res.ok) {
+          if (!opts?.silent) setErrorMsg('Campaign not found.');
+          return;
+        }
+        const data = await res.json();
+        const nextCamp: Campaign | null = data.campaign ?? null;
+        if (nextCamp) {
+          const nextCalling = nextCamp.contacts.filter((c) => c.callStatus === 'calling').length;
+          // Refresh wallet balance whenever a calling contact transitions to completed
+          if (prevCallingCountRef.current > nextCalling) {
+            void refreshAuth();
+          }
+          prevCallingCountRef.current = nextCalling;
+        }
+        setCampaign(nextCamp);
+        setTopic(data.topic ?? null);
+      } catch {
+        if (!opts?.silent) setErrorMsg(t.login.errorGeneric);
+      } finally {
+        setLoading(false);
+        setSyncing(false);
       }
-      const data = await res.json();
-      setCampaign(data.campaign ?? null);
-      setTopic(data.topic ?? null);
-    } catch {
-      setErrorMsg(t.login.errorGeneric);
-    } finally {
-      setLoading(false);
-    }
-  }, [id, t.login.errorGeneric]);
+    },
+    [id, refreshAuth, t.login.errorGeneric],
+  );
 
   useEffect(() => {
-    void loadCampaign();
+    void loadCampaign({ forceSync: true, silent: true });
   }, [loadCampaign]);
 
-  // One-by-one server-driven execution loop while campaign.status === 'running'
+  // Poll live analytics/webhook updates whenever any call is currently in `calling` state
+  const hasCallingContact = Boolean(
+    campaign?.contacts.some((cnt) => cnt.callStatus === 'calling'),
+  );
+
   useEffect(() => {
-    if (!campaign || campaign.status !== 'running' || stepping) return;
+    if (!campaign || !hasCallingContact) return;
+    pollRef.current = setTimeout(() => {
+      void loadCampaign({ silent: true });
+    }, 4000);
+    return () => {
+      if (pollRef.current) clearTimeout(pollRef.current);
+    };
+  }, [campaign, hasCallingContact, loadCampaign]);
+
+  // One-by-one server-driven execution loop while campaign.status === 'running'
+  // Waits until any currently `calling` contact finishes before dispatching the next queued one.
+  useEffect(() => {
+    if (!campaign || campaign.status !== 'running' || stepping || hasCallingContact) return;
     const nextQueued = campaign.contacts.find((cnt) => cnt.callStatus === 'queued');
     if (!nextQueued) return;
 
@@ -77,7 +112,13 @@ export default function LiveCampaignPage({ params }: { params: Promise<{ id: str
       try {
         const res = await fetch(`/api/campaigns/${id}/step`, { method: 'POST' });
         const data = await res.json();
-        if (data.campaign) setCampaign(data.campaign);
+        if (data.campaign) {
+          const nextCamp = data.campaign as Campaign;
+          prevCallingCountRef.current = nextCamp.contacts.filter(
+            (c) => c.callStatus === 'calling',
+          ).length;
+          setCampaign(nextCamp);
+        }
         if (data.client) setClient(data.client);
         if (data.error === 'INSUFFICIENT_BALANCE') {
           setErrorMsg(t.newCampaign.lowBalanceWarning);
@@ -92,7 +133,7 @@ export default function LiveCampaignPage({ params }: { params: Promise<{ id: str
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [campaign, id, setClient, stepping, t.newCampaign.lowBalanceWarning]);
+  }, [campaign, hasCallingContact, id, setClient, stepping, t.newCampaign.lowBalanceWarning]);
 
   const handleControl = async (action: 'pause' | 'resume' | 'stop') => {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -132,6 +173,9 @@ export default function LiveCampaignPage({ params }: { params: Promise<{ id: str
             typeof val === 'boolean' ? (val ? 'Yes' : 'No') : val === null || val === undefined ? '' : String(val);
         }
       }
+      if (cnt.extractedFields?.callSummary) {
+        base.Summary = String(cnt.extractedFields.callSummary);
+      }
       return base;
     });
 
@@ -163,10 +207,12 @@ export default function LiveCampaignPage({ params }: { params: Promise<{ id: str
   }
 
   const counts = getCampaignCounts(campaign);
+  const activeCall = campaign.contacts.find((cnt) => cnt.callStatus === 'calling');
   const currentQueued =
-    campaign.status === 'running'
+    !activeCall && campaign.status === 'running'
       ? campaign.contacts.find((cnt) => cnt.callStatus === 'queued')
       : undefined;
+  const activeBannerContact = activeCall || currentQueued;
 
   return (
     <AppShell>
@@ -196,6 +242,17 @@ export default function LiveCampaignPage({ params }: { params: Promise<{ id: str
 
           {/* Controls */}
           <div className="flex flex-wrap items-center gap-2">
+            {hasCallingContact || campaign.status === 'running' ? (
+              <Button
+                variant="secondary"
+                loading={syncing}
+                icon={<RefreshCw className="h-3.5 w-3.5" />}
+                onClick={() => void loadCampaign({ forceSync: true })}
+              >
+                {syncing ? t.live.syncing : t.live.refresh}
+              </Button>
+            ) : null}
+
             {campaign.status === 'running' ? (
               <Button
                 variant="secondary"
@@ -246,8 +303,8 @@ export default function LiveCampaignPage({ params }: { params: Promise<{ id: str
           </div>
         ) : null}
 
-        {campaign.status === 'running' && currentQueued ? (
-          <div className="sa-card p-4 border-l-4 border-l-[var(--primary)] flex items-center justify-between gap-4">
+        {activeBannerContact ? (
+          <div className="sa-card p-4 border-l-4 border-l-[var(--primary)] flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 rounded-[var(--radius-full)] bg-[var(--primary-soft)] text-[var(--primary)] flex items-center justify-center shrink-0">
                 <PhoneCall className="h-4.5 w-4.5 animate-pulse-soft" />
@@ -257,16 +314,16 @@ export default function LiveCampaignPage({ params }: { params: Promise<{ id: str
                   {t.live.callingNow}
                 </div>
                 <div className="text-sm font-semibold text-[var(--text)]">
-                  {currentQueued.name} ·{' '}
+                  {activeBannerContact.name} ·{' '}
                   <span className="tabular-nums text-[var(--text-secondary)]">
-                    {formatPhoneDisplay(currentQueued.phone)}
+                    {formatPhoneDisplay(activeBannerContact.phone)}
                   </span>{' '}
-                  · {LANGUAGE_BY_CODE[currentQueued.language]?.nativeName}
+                  · {LANGUAGE_BY_CODE[activeBannerContact.language]?.nativeName}
                 </div>
               </div>
             </div>
-            <span className="text-xs text-[var(--text-muted)] hidden sm:inline">
-              {t.live.waitingNext}
+            <span className="text-xs text-[var(--text-muted)]">
+              {activeCall ? t.live.awaitingResult : t.live.waitingNext}
             </span>
           </div>
         ) : campaign.status === 'paused' ? (
@@ -332,11 +389,12 @@ export default function LiveCampaignPage({ params }: { params: Promise<{ id: str
             {/* Mobile Queue Cards */}
             <div className="md:hidden divide-y divide-[var(--border)] -mx-5 -my-5">
               {campaign.contacts.map((cnt) => {
-                const isNext = currentQueued?.id === cnt.id;
+                const isActive = activeBannerContact?.id === cnt.id;
+                const displayStatus = cnt.callStatus === 'calling' ? 'calling' : isActive && !activeCall ? 'calling' : cnt.callStatus;
                 return (
                   <div
                     key={`mob-${cnt.id}`}
-                    className={`p-4 space-y-2.5 ${isNext ? 'bg-[var(--primary-soft)]/50' : ''}`}
+                    className={`p-4 space-y-2.5 ${isActive ? 'bg-[var(--primary-soft)]/50' : ''}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -345,7 +403,7 @@ export default function LiveCampaignPage({ params }: { params: Promise<{ id: str
                           {formatPhoneDisplay(cnt.phone)} · {LANGUAGE_BY_CODE[cnt.language]?.nativeName || cnt.language}
                         </div>
                       </div>
-                      <CallStatusBadge status={isNext ? 'calling' : cnt.callStatus} />
+                      <CallStatusBadge status={displayStatus} />
                     </div>
                     <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] font-mono tabular-nums">
                       <span>{cnt.durationSeconds > 0 ? `${cnt.durationSeconds}s` : '—'}</span>
@@ -386,16 +444,17 @@ export default function LiveCampaignPage({ params }: { params: Promise<{ id: str
                 </thead>
                 <tbody>
                   {campaign.contacts.map((cnt) => {
-                    const isNext = currentQueued?.id === cnt.id;
+                    const isActive = activeBannerContact?.id === cnt.id;
+                    const displayStatus = cnt.callStatus === 'calling' ? 'calling' : isActive && !activeCall ? 'calling' : cnt.callStatus;
                     return (
-                      <tr key={cnt.id} className={isNext ? 'bg-[var(--primary-soft)]/50' : ''}>
+                      <tr key={cnt.id} className={isActive ? 'bg-[var(--primary-soft)]/50' : ''}>
                         <td className="font-semibold text-[var(--text)]">{cnt.name}</td>
                         <td className="tabular-nums text-[var(--text-secondary)]">
                           {formatPhoneDisplay(cnt.phone)}
                         </td>
                         <td>{LANGUAGE_BY_CODE[cnt.language]?.nativeName || cnt.language}</td>
                         <td>
-                          <CallStatusBadge status={isNext ? 'calling' : cnt.callStatus} />
+                          <CallStatusBadge status={displayStatus} />
                         </td>
                         <td className="tabular-nums text-[var(--text-secondary)]">
                           {cnt.durationSeconds > 0 ? `${cnt.durationSeconds}s` : '—'}

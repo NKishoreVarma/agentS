@@ -535,3 +535,334 @@ export function getVoiceProvider(): VoiceProviderAdapter {
   const mode = process.env.VOICE_PROVIDER_MODE === 'live' ? 'live' : 'simulated';
   return mode === 'live' ? new LiveVoiceProvider() : new SimulatedVoiceProvider();
 }
+
+export interface UpstreamAnalyticsAttempt {
+  attemptId: string;
+  interactionId: string | null;
+  phoneLast10: string;
+  connectivityStatus: string;
+  failureReason: string | null;
+  durationSeconds: number;
+  attemptedAtMs: number;
+  agentVariables: Record<string, unknown>;
+  transcript: TranscriptTurn[];
+}
+
+function getAnalyticsConfig() {
+  const apiKey = process.env.VOICE_PROVIDER_API_KEY;
+  const baseUrl = process.env.VOICE_PROVIDER_BASE_URL?.replace(/\/$/, '') || '';
+  const orgId = process.env.VOICE_PROVIDER_ORG_ID || '';
+  const workspaceId = process.env.VOICE_PROVIDER_WORKSPACE_ID || '';
+  const appId = process.env.VOICE_PROVIDER_APP_ID || '';
+  if (!apiKey || !baseUrl || !orgId || !workspaceId || !appId) {
+    return null;
+  }
+  return {
+    apiKey,
+    baseUrl,
+    orgId,
+    workspaceId,
+    appId,
+    analyticsBase: `${baseUrl}/api/analytics/v1/${encodeURIComponent(orgId)}/${encodeURIComponent(workspaceId)}/${encodeURIComponent(appId)}`,
+  };
+}
+
+export function isVoiceAnalyticsConfigured(): boolean {
+  return process.env.VOICE_PROVIDER_MODE === 'live' && getAnalyticsConfig() !== null;
+}
+
+/** Parses upstream timestamps (often UTC without trailing "Z") safely as UTC ms. */
+export function parseUpstreamUtcMs(raw: unknown): number {
+  if (typeof raw !== 'string' || !raw.trim()) return 0;
+  const trimmed = raw.trim();
+  const hasTz = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed);
+  const parsed = Date.parse(hasTz ? trimmed : `${trimmed}Z`);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+export function normalizeUpstreamTranscript(raw: unknown): TranscriptTurn[] {
+  if (!Array.isArray(raw)) return [];
+  const out: TranscriptTurn[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    const item = raw[i];
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const text = String(obj.text ?? obj.content ?? obj.message ?? '').trim();
+    if (!text) continue;
+    const role = String(obj.role ?? obj.speaker ?? '').toLowerCase();
+    const speaker: TranscriptTurn['speaker'] =
+      role === 'agent' || role === 'assistant' || role === 'bot' ? 'agent' : 'recipient';
+    const timeSec = Number(obj.timeSec ?? obj.time_sec ?? obj.timestamp_sec ?? i * 5);
+    out.push({
+      speaker,
+      text,
+      timeSec: Number.isFinite(timeSec) && timeSec >= 0 ? Math.round(timeSec) : i * 5,
+    });
+  }
+  return out;
+}
+
+export function mapUpstreamExtractedFields(
+  rawVars: unknown,
+): Record<string, string | number | boolean | null> {
+  if (!rawVars || typeof rawVars !== 'object') return {};
+  const v = rawVars as Record<string, unknown>;
+  const str = (key: string): string => {
+    const val = v[key];
+    return val === null || val === undefined ? '' : String(val).trim();
+  };
+
+  const out: Record<string, string | number | boolean | null> = {};
+  const recordStatus = str('record_status') || str('status') || str('interest_status');
+  if (recordStatus) {
+    const low = recordStatus.toLowerCase();
+    if (low.includes('not') && low.includes('interest')) {
+      out.interested = false;
+    } else if (low.includes('interest') || low === 'yes' || low === 'confirmed') {
+      out.interested = true;
+    } else if (low === 'no' || low === 'declined' || low === 'rejected') {
+      out.interested = false;
+    }
+    out.recordStatus = recordStatus;
+  } else if (typeof v.interested === 'boolean') {
+    out.interested = v.interested;
+  }
+
+  const packingDate = str('packing_date') || str('packingDate');
+  if (packingDate) out.packingDate = packingDate;
+
+  const salinity = str('salinity');
+  if (salinity) out.salinity = salinity;
+
+  const quantityRaw = str('quantity');
+  if (quantityRaw) {
+    const num = Number(quantityRaw);
+    out.quantity = Number.isFinite(num) && quantityRaw !== '' ? num : quantityRaw;
+  }
+
+  const village = str('village');
+  if (village) out.village = village;
+
+  const callSummary = str('call_summary') || str('callSummary');
+  if (callSummary) out.callSummary = callSummary;
+
+  const remarks = str('remarks');
+  if (remarks) out.remarks = remarks;
+
+  const seedLine = str('seed_line') || str('seedLine');
+  if (seedLine) out.seedLine = seedLine;
+
+  // Preserve any other custom topic fields sent back in non-empty form
+  for (const [key, val] of Object.entries(v)) {
+    if (val === null || val === undefined || val === '') continue;
+    if (key in out) continue;
+    if (
+      key === 'user_name' ||
+      key === 'farmer_name' ||
+      key === 'record_status' ||
+      key === 'packing_date' ||
+      key === 'call_summary' ||
+      key === 'seed_line'
+    ) {
+      continue;
+    }
+    if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') {
+      out[key] = val;
+    }
+  }
+
+  return out;
+}
+
+/**
+ * Maps upstream connectivity_status + record_status into internal CallStatus.
+ * Returns null if the call appears to still be in progress.
+ */
+export function mapUpstreamCallStatus(
+  connectivityStatusRaw: unknown,
+  agentVariables?: unknown,
+  durationSeconds?: number,
+): CallStatus | null {
+  const conn = String(connectivityStatusRaw ?? '').toLowerCase().trim();
+  if (!conn || conn === 'initiated' || conn === 'ringing' || conn === 'in_progress' || conn === 'pending' || conn === 'queued') {
+    return null;
+  }
+
+  if (conn === 'failed' || conn === 'error' || conn === 'invalid_number') {
+    return 'failed';
+  }
+  if (
+    conn === 'no_answer' ||
+    conn === 'busy' ||
+    conn === 'unanswered' ||
+    conn === 'not_connected' ||
+    conn === 'voicemail' ||
+    conn === 'declined' ||
+    conn === 'rejected' ||
+    conn === 'unreachable' ||
+    conn === 'cancelled' ||
+    conn === 'canceled'
+  ) {
+    return 'no_answer';
+  }
+
+  const vars =
+    agentVariables && typeof agentVariables === 'object'
+      ? (agentVariables as Record<string, unknown>)
+      : {};
+  const recordStatus = String(vars.record_status ?? vars.interest_status ?? '').toLowerCase().trim();
+
+  if (conn === 'interested') return 'interested';
+  if (conn === 'not_interested') return 'not_interested';
+
+  if (recordStatus.includes('not') && recordStatus.includes('interest')) return 'not_interested';
+  if (recordStatus.includes('interest') || recordStatus === 'yes' || recordStatus === 'confirmed') {
+    return 'interested';
+  }
+  if (recordStatus === 'no' || recordStatus === 'declined' || recordStatus === 'rejected') {
+    return 'not_interested';
+  }
+  if (vars.interested === true) return 'interested';
+  if (vars.interested === false) return 'not_interested';
+
+  if (conn === 'connected' || conn === 'completed' || conn === 'answered' || (durationSeconds ?? 0) > 0) {
+    return 'answered';
+  }
+  return 'no_answer';
+}
+
+/**
+ * Fetches recent outbound call attempts + transcripts from the server-side analytics API.
+ * Strictly server-only — uses env credentials and never exposes upstream domains/keys.
+ */
+export async function fetchRecentUpstreamCalls(
+  fromIso: string,
+  toIso: string,
+): Promise<UpstreamAnalyticsAttempt[]> {
+  const cfg = getAnalyticsConfig();
+  if (!cfg) return [];
+
+  const qs = new URLSearchParams({
+    start_datetime: fromIso,
+    end_datetime: toIso,
+    limit: '100',
+    offset: '0',
+  });
+  const intQs = new URLSearchParams({
+    start_datetime: fromIso,
+    end_datetime: toIso,
+    limit: '100',
+    offset: '0',
+    include_transcript: 'true',
+  });
+
+  const headers = {
+    'X-API-Key': cfg.apiKey,
+    Accept: 'application/json',
+  };
+
+  const [attRes, intRes] = await Promise.all([
+    fetch(`${cfg.analyticsBase}/attempts?${qs.toString()}`, { headers, cache: 'no-store' }),
+    fetch(`${cfg.analyticsBase}/interactions?${intQs.toString()}`, { headers, cache: 'no-store' }),
+  ]);
+
+  if (!attRes.ok) {
+    throw new Error(`Analytics attempts fetch failed (${attRes.status})`);
+  }
+
+  const attJson = (await attRes.json()) as { items?: Array<Record<string, unknown>> };
+  const attItems = Array.isArray(attJson.items) ? attJson.items : [];
+
+  const transcriptByInteraction = new Map<string, TranscriptTurn[]>();
+  const transcriptByJob = new Map<string, TranscriptTurn[]>();
+  if (intRes.ok) {
+    const intJson = (await intRes.json()) as { items?: Array<Record<string, unknown>> };
+    const intItems = Array.isArray(intJson.items) ? intJson.items : [];
+    for (const item of intItems) {
+      const turns = normalizeUpstreamTranscript(
+        Array.isArray(item.original_transcript) && item.original_transcript.length > 0
+          ? item.original_transcript
+          : item.translate_transcript,
+      );
+      if (turns.length === 0) continue;
+      const intId = typeof item.interaction_id === 'string' ? item.interaction_id : '';
+      const jobId = typeof item.job_id === 'string' ? item.job_id : '';
+      if (intId) transcriptByInteraction.set(intId, turns);
+      if (jobId && jobId !== 'NO_JOB_ID') transcriptByJob.set(jobId, turns);
+    }
+  }
+
+  const out: UpstreamAnalyticsAttempt[] = [];
+  for (const item of attItems) {
+    const attemptId = String(item.attempt_id ?? item.job_id ?? '').trim();
+    const interactionId =
+      typeof item.interaction_id === 'string' && item.interaction_id.trim()
+        ? item.interaction_id.trim()
+        : null;
+    const rawContact = String(item.user_contact ?? item.user_contact_masked ?? '');
+    const phoneDigits = rawContact.replace(/\D/g, '');
+    const phoneLast10 = phoneDigits.slice(-10);
+    const durationRaw = Number(item.duration_in_seconds ?? 0);
+    const durationSeconds = Number.isFinite(durationRaw) && durationRaw > 0 ? Math.round(durationRaw) : 0;
+    const attemptedAtMs =
+      parseUpstreamUtcMs(item.attempted_at) || parseUpstreamUtcMs(item.start_datetime);
+    const failureReasonRaw = String(item.failure_reason ?? '').trim();
+    const failureReason =
+      failureReasonRaw && failureReasonRaw !== 'NO_FAILURE_REASON' ? failureReasonRaw : null;
+
+    const transcript =
+      (interactionId && transcriptByInteraction.get(interactionId)) ||
+      (attemptId && attemptId !== 'NO_JOB_ID' ? transcriptByJob.get(attemptId) : undefined) ||
+      [];
+
+    out.push({
+      attemptId: attemptId && attemptId !== 'NO_JOB_ID' ? attemptId : interactionId || '',
+      interactionId,
+      phoneLast10,
+      connectivityStatus: String(item.connectivity_status ?? ''),
+      failureReason,
+      durationSeconds,
+      attemptedAtMs,
+      agentVariables:
+        item.agent_variables && typeof item.agent_variables === 'object'
+          ? (item.agent_variables as Record<string, unknown>)
+          : {},
+      transcript,
+    });
+  }
+
+  return out;
+}
+
+/**
+ * Downloads the raw WAV audio recording for an interaction from the server-only
+ * analytics API. Returns null if not available yet or upstream returns 404.
+ */
+export async function fetchCallRecordingAudio(
+  interactionId: string,
+): Promise<{ data: ArrayBuffer; contentType: string } | null> {
+  const cfg = getAnalyticsConfig();
+  if (!cfg || !interactionId.trim()) return null;
+
+  const url = `${cfg.analyticsBase}/recordings/${encodeURIComponent(interactionId.trim())}`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url, {
+        headers: { 'X-API-Key': cfg.apiKey },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!res.ok) {
+        if (res.status >= 500 && attempt === 0) continue;
+        return null;
+      }
+      const contentType = res.headers.get('content-type') || 'audio/wav';
+      const data = await res.arrayBuffer();
+      if (data.byteLength === 0) return null;
+      return { data, contentType };
+    } catch {
+      if (attempt === 1) return null;
+    }
+  }
+  return null;
+}

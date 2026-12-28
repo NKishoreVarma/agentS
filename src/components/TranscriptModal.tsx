@@ -79,6 +79,11 @@ export function TranscriptModal({
                 );
               })}
             </div>
+            {contact.extractedFields?.callSummary ? (
+              <div className="p-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-muted)] text-xs text-[var(--text-secondary)] leading-relaxed">
+                {String(contact.extractedFields.callSummary)}
+              </div>
+            ) : null}
           </div>
         ) : null}
 

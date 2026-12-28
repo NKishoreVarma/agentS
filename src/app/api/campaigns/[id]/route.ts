@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
+import { COLLECTIONS } from '@/lib/firebase/admin';
 import { getSessionUser } from '@/lib/server/auth';
-import { ensureFirestoreHydrated, saveDb } from '@/lib/server/store';
+import { sanitizeCampaignForRole, syncPendingCampaignCalls } from '@/lib/server/call-sync';
+import { ensureFirestoreHydrated, mirrorDocToFirestore, saveDb } from '@/lib/server/store';
 import type { CampaignStatus } from '@/types/domain';
 
 export async function GET(
-  _req: Request,
+  req: Request,
   context: { params: Promise<{ id: string }> },
 ) {
   const user = await getSessionUser();
@@ -18,12 +20,15 @@ export async function GET(
     return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
   }
 
+  const url = new URL(req.url);
+  const forceSync = url.searchParams.get('sync') === '1';
+  await syncPendingCampaignCalls([campaign], { force: forceSync });
+
   const topic = db.topics.find((t) => t.id === campaign.topicId) ?? null;
-  if (user.role === 'admin') {
-    return NextResponse.json({ campaign, topic });
-  }
-  const { providerCostInr: _pc, providerCampaignId: _pcid, ...safeCampaign } = campaign;
-  return NextResponse.json({ campaign: safeCampaign, topic });
+  return NextResponse.json({
+    campaign: sanitizeCampaignForRole(campaign, user.role),
+    topic,
+  });
 }
 
 export async function PATCH(
@@ -59,15 +64,19 @@ export async function PATCH(
     }
 
     if (campaign.status === 'completed' || campaign.status === 'stopped') {
-      return NextResponse.json({ campaign });
+      return NextResponse.json({ campaign: sanitizeCampaignForRole(campaign, user.role) });
     }
 
     if (nextStatus === 'running') {
       const client = db.clients.find((c) => c.id === campaign.clientId);
       const remainingQueued = campaign.contacts.filter((cnt) => cnt.callStatus === 'queued').length;
-      if (!client || remainingQueued === 0) {
+      const remainingCalling = campaign.contacts.filter((cnt) => cnt.callStatus === 'calling').length;
+      if (!client || (remainingQueued === 0 && remainingCalling === 0)) {
         campaign.status = 'completed';
         campaign.completedAt = now;
+      } else if (remainingQueued === 0 && remainingCalling > 0) {
+        campaign.status = 'running';
+        if (!campaign.startedAt) campaign.startedAt = now;
       } else {
         const minCallCost = campaign.ratePerMinuteInr * 0.5;
         if (client.balanceInr < minCallCost) {
@@ -85,11 +94,12 @@ export async function PATCH(
 
     campaign.updatedAt = now;
     saveDb();
-    if (user.role === 'admin') {
-      return NextResponse.json({ campaign });
-    }
-    const { providerCostInr: _pc, providerCampaignId: _pcid, ...safeCampaign } = campaign;
-    return NextResponse.json({ campaign: safeCampaign });
+    await mirrorDocToFirestore(
+      COLLECTIONS.campaigns,
+      campaign.id,
+      campaign as unknown as Record<string, unknown>,
+    );
+    return NextResponse.json({ campaign: sanitizeCampaignForRole(campaign, user.role) });
   } catch {
     return NextResponse.json({ error: 'SERVER_ERROR' }, { status: 500 });
   }
