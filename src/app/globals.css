@@ -607,3 +607,8 @@ select option {
   background-color: #ffffff;
   color: #0b1120;
 }
+
+/* Harmonize interactive mascot glow seamlessly with both prism themes */
+[data-theme="light"] scale-logo > span {
+  filter: drop-shadow(0 2px 6px rgba(15, 23, 42, 0.16)) drop-shadow(0 0 8px rgba(56, 189, 248, 0.25)) !important;
+}

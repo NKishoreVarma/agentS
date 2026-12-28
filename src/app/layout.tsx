@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import Script from 'next/script';
 import { DM_Sans, Instrument_Serif, JetBrains_Mono, Noto_Sans_Telugu } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/components/ThemeProvider';
@@ -68,6 +69,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </AuthProvider>
           </LanguageProvider>
         </ThemeProvider>
+        <Script src="/scale-logo.js" strategy="afterInteractive" />
       </body>
     </html>
   );

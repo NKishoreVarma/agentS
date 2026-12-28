@@ -23,8 +23,8 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { BrandMark } from './BrandMark';
 import { CosmicBackdrop } from './CosmicBackdrop';
+import { ScaleLogo, triggerLogoMood } from './ScaleLogo';
 import { useAuth } from './AuthProvider';
 import { ThemeToggle } from './TopBarControls';
 
@@ -270,6 +270,7 @@ export function LandingPage() {
     if (sector) setDemoSector(sector);
     setDemoFeedback(null);
     setDemoModalOpen(true);
+    triggerLogoMood('talking', 2200);
   };
 
   const handleDemoSubmit = async (e: FormEvent) => {
@@ -336,30 +337,66 @@ export function LandingPage() {
         </div>
       ) : null}
 
-      {/* 2. Sticky Floating Frosted Glass Pill Navbar */}
+      {/* 2. Sticky Floating Frosted Glass Pill Navbar (crafted for animated mascot) */}
       <header className="sticky top-0 z-40 px-3 sm:px-6 pt-3 pb-2 pointer-events-none">
         <nav
-          className="pointer-events-auto max-w-[1200px] mx-auto h-[62px] px-4 sm:px-5 rounded-full bg-[var(--surface)] backdrop-blur-2xl border border-[var(--border)] shadow-[var(--specular),var(--shadow-md)] flex items-center justify-between gap-3"
+          className="pointer-events-auto relative max-w-[1220px] mx-auto h-[62px] sm:h-[70px] pl-2.5 pr-3 sm:pl-4 sm:pr-4.5 rounded-full bg-[var(--surface)] backdrop-blur-2xl border border-[var(--border-strong)] shadow-[var(--specular),0_16px_44px_rgba(0,0,0,0.34)] flex items-center justify-between gap-3 overflow-visible"
           aria-label="Main navigation"
         >
-          <div className="flex items-center gap-6 min-w-0">
-            <Link href="/" className="shrink-0">
-              <BrandMark size="sm" />
-            </Link>
-            <div className="hidden lg:flex items-center gap-5 text-[13px] font-medium text-[var(--text-secondary)]">
-              <a href="#capabilities" className="hover:text-[var(--text)] transition-colors">
+          {/* Left: Mascot + Wordmark (mascot clickable for moods, wordmark links home) */}
+          <div className="flex items-center gap-6 min-w-0 shrink-0">
+            <div className="relative flex items-center gap-2 sm:gap-2.5 shrink-0">
+              <div className="relative flex items-center justify-center shrink-0">
+                <span
+                  className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.32)_0%,rgba(253,186,116,0.12)_55%,transparent_75%)] blur-md scale-125"
+                  aria-hidden="true"
+                />
+                <span className="hidden sm:inline-flex relative -my-2">
+                  <ScaleLogo size={54} />
+                </span>
+                <span className="sm:hidden relative -my-1.5">
+                  <ScaleLogo size={42} />
+                </span>
+              </div>
+              <Link
+                href="/"
+                className="text-[15.5px] sm:text-[17px] leading-none tracking-[-0.03em] whitespace-nowrap shrink-0"
+              >
+                <span className="font-bold text-[var(--text)]">Scale</span>
+                <span className="font-medium text-[var(--text-muted)] ml-[2px]">Agent</span>
+              </Link>
+            </div>
+
+            <div className="hidden lg:flex items-center gap-1 pl-4 border-l border-[var(--border)] text-[13px] font-medium text-[var(--text-secondary)]">
+              <a
+                href="#capabilities"
+                className="px-3 py-1.5 rounded-full hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
+              >
                 Product
               </a>
-              <a href="#voice-stack" className="hover:text-[var(--text)] transition-colors">
+              <a
+                href="#voice-stack"
+                className="px-3 py-1.5 rounded-full hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
+              >
                 Voice Stack
               </a>
-              <a href="#platform" className="hover:text-[var(--text)] transition-colors">
+              <a
+                href="#platform"
+                className="px-3 py-1.5 rounded-full hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
+              >
                 Platform
               </a>
-              <a href="#security" className="hover:text-[var(--text)] transition-colors">
+              <a
+                href="#security"
+                data-agent-mood="wink"
+                className="px-3 py-1.5 rounded-full hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
+              >
                 Security
               </a>
-              <a href="#faq" className="hover:text-[var(--text)] transition-colors">
+              <a
+                href="#faq"
+                className="px-3 py-1.5 rounded-full hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
+              >
                 FAQ
               </a>
             </div>
@@ -371,20 +408,23 @@ export function LandingPage() {
             </div>
             <Link
               href={dashboardHref}
-              className="hidden sm:inline-flex items-center justify-center h-9 px-3.5 rounded-full text-[13px] font-medium text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors whitespace-nowrap"
+              data-agent-mood="wink"
+              className="hidden sm:inline-flex items-center justify-center h-9.5 px-4 rounded-full text-[13px] font-medium text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors whitespace-nowrap"
             >
               {user ? 'Dashboard' : 'Login'}
             </Link>
             <button
               type="button"
+              data-agent-mood="happy"
               onClick={() => openDemoModal()}
-              className="hidden md:inline-flex items-center justify-center h-9 px-4 rounded-full text-[13px] font-medium border border-[var(--border-strong)] bg-[var(--surface-muted)] text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors cursor-pointer whitespace-nowrap"
+              className="hidden md:inline-flex items-center justify-center h-9.5 px-4.5 rounded-full text-[13px] font-medium border border-[var(--border-strong)] bg-[var(--surface-muted)] text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors cursor-pointer whitespace-nowrap"
             >
               Book a demo
             </button>
             <Link
               href={dashboardHref}
-              className="inline-flex items-center justify-center h-9 px-4 rounded-full text-[13px] font-semibold bg-[var(--primary)] text-[var(--primary-text)] hover:bg-[var(--primary-hover)] transition-colors whitespace-nowrap shadow-[0_6px_20px_rgba(0,0,0,0.22)]"
+              data-agent-mood="talking"
+              className="inline-flex items-center justify-center h-9.5 px-4 sm:px-5 rounded-full text-[13px] font-semibold bg-[var(--primary)] text-[var(--primary-text)] hover:bg-[var(--primary-hover)] transition-colors whitespace-nowrap shadow-[0_6px_20px_rgba(56,189,248,0.2)]"
             >
               {user ? 'Open app' : 'Start calling'}
             </Link>
@@ -392,7 +432,7 @@ export function LandingPage() {
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label="Toggle menu"
-              className="lg:hidden h-9 w-9 rounded-full inline-flex items-center justify-center text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer"
+              className="lg:hidden h-9.5 w-9.5 rounded-full inline-flex items-center justify-center text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer"
             >
               {mobileMenuOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
             </button>
@@ -503,7 +543,10 @@ export function LandingPage() {
                         <button
                           key={p.id}
                           type="button"
-                          onClick={() => setActivePersonaIdx(idx)}
+                          onClick={() => {
+                            setActivePersonaIdx(idx);
+                            triggerLogoMood('talking', 1600);
+                          }}
                           title={`${p.name} — ${p.role}`}
                           className={`h-10 px-2.5 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer border ${
                             active

@@ -14,8 +14,9 @@ import {
   Settings,
   Wallet,
 } from 'lucide-react';
-import { BrandLogoTile, BrandMark } from './BrandMark';
+import { BrandMark } from './BrandMark';
 import { CosmicBackdrop } from './CosmicBackdrop';
+import { ScaleLogo } from './ScaleLogo';
 import { LanguageSwitch, ThemeToggle } from './TopBarControls';
 import { useAuth } from './AuthProvider';
 import { useLanguage } from './LanguageProvider';
@@ -130,9 +131,20 @@ export function AppShell({
 
       {/* Desktop Left Frosted Glass Sidebar */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 z-30 bg-[var(--surface)] backdrop-blur-2xl border-r border-[var(--border)] shadow-[var(--specular)]">
-        <div className="h-16 px-5 flex items-center justify-between border-b border-[var(--border)]">
-          <Link href={user.role === 'admin' ? '/admin' : '/dashboard'}>
-            <BrandMark size="sm" />
+        <div className="h-[78px] px-4 flex items-center gap-2.5 border-b border-[var(--border)] overflow-visible">
+          <div className="relative flex items-center justify-center shrink-0">
+            <span
+              className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.28)_0%,rgba(253,186,116,0.1)_60%,transparent_78%)] blur-md scale-125"
+              aria-hidden="true"
+            />
+            <ScaleLogo size={52} />
+          </div>
+          <Link
+            href={user.role === 'admin' ? '/admin' : '/dashboard'}
+            className="text-[16.5px] leading-none tracking-[-0.03em] whitespace-nowrap"
+          >
+            <span className="font-bold text-[var(--text)]">Scale</span>
+            <span className="font-medium text-[var(--text-muted)] ml-[2px]">Agent</span>
           </Link>
         </div>
 
@@ -195,16 +207,17 @@ export function AppShell({
       <div className="relative z-10 flex-1 flex flex-col min-w-0 lg:pl-64">
         {/* Floating Frosted Glass Top Bar */}
         <header className="sticky top-0 z-20 px-3 sm:px-6 lg:px-8 pt-2.5 pb-1.5">
-          <div className="h-14 px-3.5 sm:px-5 rounded-[var(--radius-full)] bg-[var(--surface)] backdrop-blur-2xl border border-[var(--border)] shadow-[var(--specular),var(--shadow-sm)] flex items-center justify-between gap-2 max-w-6xl mx-auto">
+          <div className="h-[58px] sm:h-[62px] pl-2.5 pr-2.5 sm:px-5 rounded-[var(--radius-full)] bg-[var(--surface)] backdrop-blur-2xl border border-[var(--border-strong)] shadow-[var(--specular),var(--shadow-sm)] flex items-center justify-between gap-2 max-w-6xl mx-auto overflow-visible">
             <div className="flex items-center gap-2 min-w-0 shrink-0">
-              <div className="lg:hidden">
-                <Link href={user.role === 'admin' ? '/admin' : '/dashboard'} aria-label="Scale Agent">
-                  <span className="sm:hidden">
-                    <BrandLogoTile size="sm" />
-                  </span>
-                  <span className="hidden sm:inline-flex">
-                    <BrandMark size="sm" />
-                  </span>
+              <div className="lg:hidden flex items-center gap-1.5 shrink-0">
+                <ScaleLogo size={40} className="-my-1" />
+                <Link
+                  href={user.role === 'admin' ? '/admin' : '/dashboard'}
+                  aria-label="Scale Agent"
+                  className="hidden sm:inline text-[15px] leading-none tracking-[-0.03em] whitespace-nowrap"
+                >
+                  <span className="font-bold text-[var(--text)]">Scale</span>
+                  <span className="font-medium text-[var(--text-muted)] ml-[2px]">Agent</span>
                 </Link>
               </div>
               <div className="hidden lg:flex items-center gap-2 text-sm font-medium text-[var(--text)] truncate">

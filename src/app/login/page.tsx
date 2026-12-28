@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, Lock } from 'lucide-react';
-import { BrandMark } from '@/components/BrandMark';
+import { ScaleLogo } from '@/components/ScaleLogo';
 import { CosmicBackdrop } from '@/components/CosmicBackdrop';
 import { LanguageSwitch, ThemeToggle } from '@/components/TopBarControls';
 import { useLanguage } from '@/components/LanguageProvider';
@@ -75,10 +75,23 @@ export default function LoginPage() {
 
       {/* Floating Glass Pill Top Bar (matching public home) */}
       <header className="relative z-20 px-3 sm:px-6 pt-3 pb-2">
-        <div className="max-w-5xl mx-auto h-[60px] px-4 sm:px-5 rounded-[var(--radius-full)] bg-[var(--surface)] backdrop-blur-2xl border border-[var(--border)] shadow-[var(--specular),var(--shadow-sm)] flex items-center justify-between gap-3">
-          <Link href="/" className="shrink-0">
-            <BrandMark size="sm" />
-          </Link>
+        <div className="max-w-5xl mx-auto h-[62px] sm:h-[68px] pl-3 pr-3 sm:pl-4 sm:pr-4.5 rounded-[var(--radius-full)] bg-[var(--surface)] backdrop-blur-2xl border border-[var(--border-strong)] shadow-[var(--specular),var(--shadow-sm)] flex items-center justify-between gap-3 overflow-visible">
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="relative flex items-center justify-center shrink-0">
+              <span
+                className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.3)_0%,rgba(253,186,116,0.12)_55%,transparent_75%)] blur-md scale-125"
+                aria-hidden="true"
+              />
+              <ScaleLogo size={48} className="-my-1.5" />
+            </div>
+            <Link
+              href="/"
+              className="text-[16px] leading-none tracking-[-0.03em] whitespace-nowrap"
+            >
+              <span className="font-bold text-[var(--text)]">Scale</span>
+              <span className="font-medium text-[var(--text-muted)] ml-[2px]">Agent</span>
+            </Link>
+          </div>
           <div className="flex items-center gap-2">
             <Link
               href="/"
