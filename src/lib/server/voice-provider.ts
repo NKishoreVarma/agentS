@@ -334,21 +334,24 @@ class LiveVoiceProvider implements VoiceProviderAdapter {
   readonly mode = 'live' as const;
 
   private getConfig() {
-    const apiKey = process.env.VOICE_PROVIDER_API_KEY;
-    const baseUrl = process.env.VOICE_PROVIDER_BASE_URL;
-    const orgId = process.env.VOICE_PROVIDER_ORG_ID;
-    const workspaceId = process.env.VOICE_PROVIDER_WORKSPACE_ID;
-    const appId = process.env.VOICE_PROVIDER_APP_ID;
-    const appVersion = Number(process.env.VOICE_PROVIDER_APP_VERSION || 1);
-    const deploymentId = process.env.VOICE_PROVIDER_DEPLOYMENT_ID;
-    const connectionId = process.env.VOICE_PROVIDER_CONNECTION_ID;
-    const fromNumber = process.env.VOICE_PROVIDER_FROM_NUMBER;
+    const clean = (v: string | undefined) =>
+      (v || '').trim().replace(/^(['"])(.*)\1$/, '$2').trim();
+
+    const apiKey = clean(process.env.VOICE_PROVIDER_API_KEY);
+    const baseUrl = clean(process.env.VOICE_PROVIDER_BASE_URL).replace(/\/$/, '');
+    const orgId = clean(process.env.VOICE_PROVIDER_ORG_ID);
+    const workspaceId = clean(process.env.VOICE_PROVIDER_WORKSPACE_ID);
+    const appId = clean(process.env.VOICE_PROVIDER_APP_ID);
+    const appVersion = Number(clean(process.env.VOICE_PROVIDER_APP_VERSION) || 1);
+    const deploymentId = clean(process.env.VOICE_PROVIDER_DEPLOYMENT_ID);
+    const connectionId = clean(process.env.VOICE_PROVIDER_CONNECTION_ID);
+    const fromNumber = clean(process.env.VOICE_PROVIDER_FROM_NUMBER);
 
     if (!apiKey) {
-      throw new Error('Server voice engine API key is not configured.');
+      throw new Error('Server voice engine API key is not configured (missing VOICE_PROVIDER_API_KEY).');
     }
 
-    const webhookBase = process.env.APP_BASE_URL?.replace(/\/$/, '');
+    const webhookBase = clean(process.env.APP_BASE_URL).replace(/\/$/, '');
     const webhookUrl =
       webhookBase && webhookBase.startsWith('https://')
         ? `${webhookBase}/api/webhooks/voice-result`
@@ -356,7 +359,7 @@ class LiveVoiceProvider implements VoiceProviderAdapter {
 
     return {
       apiKey,
-      baseUrl: baseUrl ? baseUrl.replace(/\/$/, '') : '',
+      baseUrl,
       orgId,
       workspaceId,
       appId,
@@ -484,8 +487,17 @@ class LiveVoiceProvider implements VoiceProviderAdapter {
       };
     }
 
-    if (!cfg.baseUrl) {
-      throw new Error('Server voice engine identifiers are incomplete in environment config.');
+    if (!cfg.baseUrl || !cfg.orgId || !cfg.workspaceId || !cfg.appId || !cfg.connectionId || !cfg.fromNumber) {
+      const missing: string[] = [];
+      if (!cfg.baseUrl) missing.push('VOICE_PROVIDER_BASE_URL');
+      if (!cfg.orgId) missing.push('VOICE_PROVIDER_ORG_ID');
+      if (!cfg.workspaceId) missing.push('VOICE_PROVIDER_WORKSPACE_ID');
+      if (!cfg.appId) missing.push('VOICE_PROVIDER_APP_ID');
+      if (!cfg.connectionId) missing.push('VOICE_PROVIDER_CONNECTION_ID');
+      if (!cfg.fromNumber) missing.push('VOICE_PROVIDER_FROM_NUMBER');
+      throw new Error(
+        `Server voice engine identifiers are incomplete (missing: ${missing.join(', ')}).`,
+      );
     }
 
     const response = await fetch(`${cfg.baseUrl}/calls`, {
@@ -549,11 +561,14 @@ export interface UpstreamAnalyticsAttempt {
 }
 
 function getAnalyticsConfig() {
-  const apiKey = process.env.VOICE_PROVIDER_API_KEY;
-  const baseUrl = process.env.VOICE_PROVIDER_BASE_URL?.replace(/\/$/, '') || '';
-  const orgId = process.env.VOICE_PROVIDER_ORG_ID || '';
-  const workspaceId = process.env.VOICE_PROVIDER_WORKSPACE_ID || '';
-  const appId = process.env.VOICE_PROVIDER_APP_ID || '';
+  const clean = (v: string | undefined) =>
+    (v || '').trim().replace(/^(['"])(.*)\1$/, '$2').trim();
+
+  const apiKey = clean(process.env.VOICE_PROVIDER_API_KEY);
+  const baseUrl = clean(process.env.VOICE_PROVIDER_BASE_URL).replace(/\/$/, '');
+  const orgId = clean(process.env.VOICE_PROVIDER_ORG_ID);
+  const workspaceId = clean(process.env.VOICE_PROVIDER_WORKSPACE_ID);
+  const appId = clean(process.env.VOICE_PROVIDER_APP_ID);
   if (!apiKey || !baseUrl || !orgId || !workspaceId || !appId) {
     return null;
   }
