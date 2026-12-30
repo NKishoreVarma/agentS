@@ -84,6 +84,35 @@ export function TranscriptModal({
                 {String(contact.extractedFields.callSummary)}
               </div>
             ) : null}
+            {/* Show any additional captured cross-sector fields (loans, appointments, sales) */}
+            {(() => {
+              const shownKeys = new Set([
+                ...(topic?.fields.map((f) => f.key) ?? []),
+                'callSummary',
+                'recordStatus',
+              ]);
+              const extras = Object.entries(contact.extractedFields || {}).filter(
+                ([k, v]) => !shownKeys.has(k) && v !== null && v !== undefined && v !== '',
+              );
+              if (extras.length === 0) return null;
+              const pretty = (k: string) =>
+                k.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+              return (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {extras.map(([k, v]) => (
+                    <div
+                      key={k}
+                      className="p-2 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)]"
+                    >
+                      <div className="text-[10px] text-[var(--text-muted)]">{pretty(k)}</div>
+                      <div className="text-xs font-semibold text-[var(--text)] mt-0.5 tabular-nums break-words">
+                        {typeof v === 'boolean' ? (v ? t.yes : t.no) : String(v)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
         ) : null}
 

@@ -460,17 +460,55 @@ class LiveVoiceProvider implements VoiceProviderAdapter {
       const callContext = contextParts.join(' | ');
 
       const candidateVars: Record<string, string> = {
+        // Core universal identity & instructions
         name: input.contactName,
         contact_name: input.contactName,
+        customer_name: input.contactName,
         farmer_name: input.contactName,
+        patient_name: input.contactName,
+        borrower_name: input.contactName,
         company_name: input.companyName || input.metadata.companyName || '',
+        agent_name: input.metadata.agentName || input.metadata.agent_name || 'Ananya',
         topic_name: input.topic.nameEn || '',
         language: input.language,
         language_name: languageName,
         script_instructions: renderedScript,
         call_context: callContext,
-        seed_line: input.seedLine || input.metadata.seedLine || '',
-        available_date: input.availableDate || input.metadata.availableDate || '',
+        // Aquaculture
+        seed_line: input.seedLine || input.metadata.seedLine || input.metadata.seed_line || '',
+        available_date: input.availableDate || input.metadata.availableDate || input.metadata.available_date || '',
+        packing_date: input.metadata.packingDate || input.metadata.packing_date || '',
+        salinity: input.metadata.salinity || '',
+        quantity: input.metadata.quantity || '',
+        // Loans & Collections
+        loan_amount: input.metadata.loanAmount || input.metadata.loan_amount || '',
+        emi_amount: input.metadata.emiAmount || input.metadata.emi_amount || '',
+        outstanding_amount: input.metadata.outstandingAmount || input.metadata.outstanding_amount || '',
+        due_date: input.metadata.dueDate || input.metadata.due_date || '',
+        promised_pay_date: input.metadata.promisedPayDate || input.metadata.promised_pay_date || '',
+        reference_number: input.metadata.referenceNumber || input.metadata.reference_number || '',
+        // Healthcare / Appointments
+        appointment_date: input.metadata.appointmentDate || input.metadata.appointment_date || '',
+        appointment_time: input.metadata.appointmentTime || input.metadata.appointment_time || '',
+        doctor_name: input.metadata.doctorName || input.metadata.doctor_name || '',
+        department: input.metadata.department || '',
+        branch_location: input.metadata.branchLocation || input.metadata.branch_location || '',
+        // Sales / Real estate / Products & Inventory
+        product_name: input.metadata.productName || input.metadata.product_name || '',
+        products_available: input.metadata.productsAvailable || input.metadata.products_available || '',
+        product_list: input.metadata.productList || input.metadata.product_list || '',
+        quantity_list: input.metadata.quantityList || input.metadata.quantity_list || '',
+        stock_status: input.metadata.stockStatus || input.metadata.stock_status || '',
+        unit_price: input.metadata.unitPrice || input.metadata.unit_price || '',
+        order_amount: input.metadata.orderAmount || input.metadata.order_amount || '',
+        total_amount: input.metadata.totalAmount || input.metadata.total_amount || '',
+        delivery_date: input.metadata.deliveryDate || input.metadata.delivery_date || '',
+        budget: input.metadata.budget || '',
+        preferred_location: input.metadata.preferredLocation || input.metadata.preferred_location || '',
+        interest_rate: input.metadata.interestRate || input.metadata.interest_rate || '',
+        tenure_months: input.metadata.tenureMonths || input.metadata.tenure_months || '',
+        penalty_amount: input.metadata.penaltyAmount || input.metadata.penalty_amount || '',
+        account_number: input.metadata.accountNumber || input.metadata.account_number || '',
         call_summary: `${input.companyName ? `${input.companyName} — ` : ''}${input.topic.nameEn || 'Outreach'} for ${input.contactName}${callContext ? ` (${callContext})` : ''}. Instructions: ${renderedScript}`,
         ...input.metadata,
       };
@@ -679,9 +717,16 @@ export function mapUpstreamExtractedFields(
     const low = recordStatus.toLowerCase();
     if (low.includes('not') && low.includes('interest')) {
       out.interested = false;
-    } else if (low.includes('interest') || low === 'yes' || low === 'confirmed') {
+    } else if (
+      low.includes('interest') ||
+      low === 'yes' ||
+      low === 'confirmed' ||
+      low.includes('promise') ||
+      low.includes('booked') ||
+      low.includes('paid')
+    ) {
       out.interested = true;
-    } else if (low === 'no' || low === 'declined' || low === 'rejected') {
+    } else if (low === 'no' || low === 'declined' || low === 'rejected' || low.includes('refus')) {
       out.interested = false;
     }
     out.recordStatus = recordStatus;
@@ -689,44 +734,94 @@ export function mapUpstreamExtractedFields(
     out.interested = v.interested;
   }
 
-  const packingDate = str('packing_date') || str('packingDate');
-  if (packingDate) out.packingDate = packingDate;
+  // Known cross-sector field aliases (snake_case -> camelCase)
+  const keyMap: Array<{ from: string[]; to: string; numeric?: boolean }> = [
+    // Aquaculture
+    { from: ['packing_date', 'packingDate'], to: 'packingDate' },
+    { from: ['salinity'], to: 'salinity' },
+    { from: ['quantity'], to: 'quantity', numeric: true },
+    { from: ['seed_line', 'seedLine'], to: 'seedLine' },
+    // Loans & Collections
+    { from: ['loan_amount', 'loanAmount'], to: 'loanAmount', numeric: true },
+    { from: ['emi_amount', 'emiAmount'], to: 'emiAmount', numeric: true },
+    { from: ['outstanding_amount', 'outstandingAmount'], to: 'outstandingAmount', numeric: true },
+    { from: ['penalty_amount', 'penaltyAmount'], to: 'penaltyAmount', numeric: true },
+    { from: ['interest_rate', 'interestRate'], to: 'interestRate' },
+    { from: ['tenure_months', 'tenureMonths'], to: 'tenureMonths', numeric: true },
+    { from: ['dpd_days', 'dpdDays', 'overdue_days'], to: 'overdueDays', numeric: true },
+    { from: ['account_number', 'accountNumber', 'loan_id', 'loanId'], to: 'accountNumber' },
+    { from: ['due_date', 'dueDate'], to: 'dueDate' },
+    { from: ['promised_pay_date', 'promisedPayDate', 'promised_to_pay_date', 'payment_date'], to: 'promisedPayDate' },
+    { from: ['promised_pay_time', 'promisedPayTime'], to: 'promisedPayTime' },
+    { from: ['paid_amount', 'paidAmount'], to: 'paidAmount', numeric: true },
+    { from: ['payment_method', 'paymentMethod'], to: 'paymentMethod' },
+    { from: ['payment_status', 'paymentStatus'], to: 'paymentStatus' },
+    { from: ['payment_reason', 'non_payment_reason'], to: 'paymentReason' },
+    { from: ['reference_number', 'referenceNumber'], to: 'referenceNumber' },
+    // Healthcare / Appointments
+    { from: ['appointment_date', 'appointmentDate'], to: 'appointmentDate' },
+    { from: ['appointment_time', 'appointmentTime', 'time_slot', 'slot'], to: 'appointmentTime' },
+    { from: ['doctor_name', 'doctorName'], to: 'doctorName' },
+    { from: ['department'], to: 'department' },
+    { from: ['visit_reason', 'visitReason'], to: 'visitReason' },
+    { from: ['branch_location', 'branchLocation'], to: 'branchLocation' },
+    // Products, Inventory, Orders & Real Estate
+    { from: ['product_name', 'productName'], to: 'productName' },
+    { from: ['products_available', 'productsAvailable'], to: 'productsAvailable' },
+    { from: ['product_list', 'productList', 'order_items'], to: 'productList' },
+    { from: ['quantity_list', 'quantityList'], to: 'quantityList' },
+    { from: ['stock_status', 'stockStatus'], to: 'stockStatus' },
+    { from: ['unit_price', 'unitPrice'], to: 'unitPrice', numeric: true },
+    { from: ['order_amount', 'orderAmount'], to: 'orderAmount', numeric: true },
+    { from: ['total_amount', 'totalAmount'], to: 'totalAmount', numeric: true },
+    { from: ['delivery_date', 'deliveryDate'], to: 'deliveryDate' },
+    { from: ['budget'], to: 'budget' },
+    { from: ['property_type', 'propertyType'], to: 'propertyType' },
+    { from: ['site_visit_date', 'siteVisitDate'], to: 'siteVisitDate' },
+    { from: ['preferred_location', 'preferredLocation'], to: 'preferredLocation' },
+    { from: ['follow_up_date', 'followUpDate', 'callback_date', 'callbackDate'], to: 'followUpDate' },
+    { from: ['follow_up_time', 'followUpTime', 'callback_time', 'callbackTime'], to: 'followUpTime' },
+    { from: ['village'], to: 'village' },
+    { from: ['city'], to: 'city' },
+    { from: ['call_summary', 'callSummary'], to: 'callSummary' },
+    { from: ['remarks', 'notes'], to: 'remarks' },
+  ];
 
-  const salinity = str('salinity');
-  if (salinity) out.salinity = salinity;
+  const consumed = new Set<string>([
+    'user_name',
+    'farmer_name',
+    'contact_name',
+    'customer_name',
+    'record_status',
+    'status',
+    'interest_status',
+    'script_instructions',
+    'call_context',
+    'language_name',
+    'company_name',
+    'topic_name',
+    'agent_name',
+  ]);
 
-  const quantityRaw = str('quantity');
-  if (quantityRaw) {
-    const num = Number(quantityRaw);
-    out.quantity = Number.isFinite(num) && quantityRaw !== '' ? num : quantityRaw;
+  for (const mapping of keyMap) {
+    for (const k of mapping.from) consumed.add(k);
+    for (const k of mapping.from) {
+      const val = str(k);
+      if (!val) continue;
+      if (mapping.numeric) {
+        const cleanedNum = Number(val.replace(/,/g, ''));
+        out[mapping.to] = Number.isFinite(cleanedNum) && val !== '' ? cleanedNum : val;
+      } else {
+        out[mapping.to] = val;
+      }
+      break;
+    }
   }
-
-  const village = str('village');
-  if (village) out.village = village;
-
-  const callSummary = str('call_summary') || str('callSummary');
-  if (callSummary) out.callSummary = callSummary;
-
-  const remarks = str('remarks');
-  if (remarks) out.remarks = remarks;
-
-  const seedLine = str('seed_line') || str('seedLine');
-  if (seedLine) out.seedLine = seedLine;
 
   // Preserve any other custom topic fields sent back in non-empty form
   for (const [key, val] of Object.entries(v)) {
     if (val === null || val === undefined || val === '') continue;
-    if (key in out) continue;
-    if (
-      key === 'user_name' ||
-      key === 'farmer_name' ||
-      key === 'record_status' ||
-      key === 'packing_date' ||
-      key === 'call_summary' ||
-      key === 'seed_line'
-    ) {
-      continue;
-    }
+    if (consumed.has(key) || key in out) continue;
     if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') {
       out[key] = val;
     }
