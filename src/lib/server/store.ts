@@ -1271,6 +1271,7 @@ export function applyCallResultAndBill(params: {
   transcript: CallRecord['transcript'];
   recordingUrl: string | null;
   providerCallId?: string | null;
+  providerAppId?: string | null;
   interactionId?: string | null;
   errorMessage?: string | null;
 }): { callRecord: CallRecord; ledgerEntry: WalletTransaction | null; client: ClientAccount } {
@@ -1314,6 +1315,9 @@ export function applyCallResultAndBill(params: {
   if (params.providerCallId !== undefined) {
     contact.providerCallId = params.providerCallId;
   }
+  if (params.providerAppId !== undefined) {
+    contact.providerAppId = params.providerAppId;
+  }
   if (params.interactionId !== undefined) {
     contact.interactionId = params.interactionId;
   }
@@ -1356,6 +1360,7 @@ export function applyCallResultAndBill(params: {
     transcript: params.transcript,
     recordingUrl: params.recordingUrl,
     providerCallId: params.providerCallId ?? contact.providerCallId ?? null,
+    providerAppId: params.providerAppId ?? contact.providerAppId ?? null,
     interactionId: params.interactionId ?? contact.interactionId ?? null,
     errorMessage: params.errorMessage ?? null,
     webhookProcessed: true,

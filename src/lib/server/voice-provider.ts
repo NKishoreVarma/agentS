@@ -10,6 +10,7 @@ export interface OutboundCallRequest {
   callId: string;
   campaignId: string;
   providerCampaignId?: string | null;
+  companyName?: string;
   contactName: string;
   phone: string;
   language: CallLanguage;
@@ -409,23 +410,68 @@ class LiveVoiceProvider implements VoiceProviderAdapter {
   async placeCall(input: OutboundCallRequest): Promise<OutboundCallResult> {
     const cfg = this.getConfig();
 
-    // Instant Outbound API format (uses org/workspace/app/connection IDs from server env)
-    if (cfg.baseUrl && cfg.orgId && cfg.workspaceId && cfg.appId && cfg.connectionId && cfg.fromNumber) {
+    const clean = (v: string | null | undefined) =>
+      (v || '').trim().replace(/^(['"])(.*)\1$/, '$2').trim();
+
+    const effectiveAppId = clean(input.topic.providerAppId) || cfg.appId;
+    const effectiveAppVersion =
+      typeof input.topic.providerAppVersion === 'number' && input.topic.providerAppVersion > 0
+        ? Math.round(input.topic.providerAppVersion)
+        : cfg.appVersion;
+    const effectiveFromNumber = clean(input.topic.providerFromNumber) || cfg.fromNumber;
+
+    // Instant Outbound API format (uses per-topic overrides, falling back to server env defaults)
+    if (cfg.baseUrl && cfg.orgId && cfg.workspaceId && effectiveAppId && cfg.connectionId && effectiveFromNumber) {
       const endpoint = `${cfg.baseUrl}/api/outbounds/v1/orgs/${encodeURIComponent(cfg.orgId)}/workspaces/${encodeURIComponent(cfg.workspaceId)}/outbounds`;
 
-      // Only send agent_variables explicitly allowed by VOICE_PROVIDER_AGENT_VARS
+      // Only send agent_variables explicitly allowed by topic.providerAgentVars or VOICE_PROVIDER_AGENT_VARS
       // (strict agent schemas reject undeclared variable keys with HTTP 422).
-      const allowedVarsRaw = (process.env.VOICE_PROVIDER_AGENT_VARS || '')
+      const allowedVarsSource =
+        clean(input.topic.providerAgentVars) || clean(process.env.VOICE_PROVIDER_AGENT_VARS);
+      const allowedVarsRaw = allowedVarsSource
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean);
+
+      const languageNameMap: Record<CallLanguage, string> = {
+        te: 'Telugu',
+        en: 'English',
+        hi: 'Hindi',
+        ta: 'Tamil',
+        or: 'Odia',
+        bn: 'Bengali',
+      };
+      const languageName = languageNameMap[input.language] || 'English';
+
+      // Substitute {{name}} and any campaign metadata placeholders inside the topic script
+      let renderedScript = input.topic.script || '';
+      renderedScript = renderedScript.replace(/\{\{\s*name\s*\}\}/gi, input.contactName);
+      for (const [mk, mv] of Object.entries(input.metadata || {})) {
+        renderedScript = renderedScript.replace(new RegExp(`\\{\\{\\s*${mk}\\s*\\}\\}`, 'gi'), mv);
+      }
+
+      const contextParts = [
+        input.seedLine || input.metadata.seedLine ? `Item: ${input.seedLine || input.metadata.seedLine}` : '',
+        input.availableDate || input.metadata.availableDate ? `Date: ${input.availableDate || input.metadata.availableDate}` : '',
+        ...Object.entries(input.metadata || {})
+          .filter(([k, v]) => Boolean(v) && k !== 'seedLine' && k !== 'availableDate')
+          .map(([k, v]) => `${k}: ${v}`),
+      ].filter(Boolean);
+      const callContext = contextParts.join(' | ');
+
       const candidateVars: Record<string, string> = {
         name: input.contactName,
+        contact_name: input.contactName,
         farmer_name: input.contactName,
+        company_name: input.companyName || input.metadata.companyName || '',
+        topic_name: input.topic.nameEn || '',
         language: input.language,
+        language_name: languageName,
+        script_instructions: renderedScript,
+        call_context: callContext,
         seed_line: input.seedLine || input.metadata.seedLine || '',
         available_date: input.availableDate || input.metadata.availableDate || '',
-        call_summary: `${input.contactName} — ${input.seedLine || input.metadata.seedLine || ''} (${input.availableDate || input.metadata.availableDate || ''})`,
+        call_summary: `${input.companyName ? `${input.companyName} — ` : ''}${input.topic.nameEn || 'Outreach'} for ${input.contactName}${callContext ? ` (${callContext})` : ''}. Instructions: ${renderedScript}`,
         ...input.metadata,
       };
       const agentVariables: Record<string, string> = {};
@@ -435,12 +481,12 @@ class LiveVoiceProvider implements VoiceProviderAdapter {
 
       const body: Record<string, unknown> = {
         app_config: {
-          app_id: cfg.appId,
-          app_version: cfg.appVersion,
+          app_id: effectiveAppId,
+          app_version: effectiveAppVersion,
           app_type: 'agent',
           connection_config: {
             connection_id: cfg.connectionId,
-            agent_phone_number: cfg.fromNumber,
+            agent_phone_number: effectiveFromNumber,
           },
           ...(Object.keys(agentVariables).length > 0 ? { agent_variables: agentVariables } : {}),
         },
@@ -487,14 +533,14 @@ class LiveVoiceProvider implements VoiceProviderAdapter {
       };
     }
 
-    if (!cfg.baseUrl || !cfg.orgId || !cfg.workspaceId || !cfg.appId || !cfg.connectionId || !cfg.fromNumber) {
+    if (!cfg.baseUrl || !cfg.orgId || !cfg.workspaceId || !effectiveAppId || !cfg.connectionId || !effectiveFromNumber) {
       const missing: string[] = [];
       if (!cfg.baseUrl) missing.push('VOICE_PROVIDER_BASE_URL');
       if (!cfg.orgId) missing.push('VOICE_PROVIDER_ORG_ID');
       if (!cfg.workspaceId) missing.push('VOICE_PROVIDER_WORKSPACE_ID');
-      if (!cfg.appId) missing.push('VOICE_PROVIDER_APP_ID');
+      if (!effectiveAppId) missing.push('VOICE_PROVIDER_APP_ID');
       if (!cfg.connectionId) missing.push('VOICE_PROVIDER_CONNECTION_ID');
-      if (!cfg.fromNumber) missing.push('VOICE_PROVIDER_FROM_NUMBER');
+      if (!effectiveFromNumber) missing.push('VOICE_PROVIDER_FROM_NUMBER');
       throw new Error(
         `Server voice engine identifiers are incomplete (missing: ${missing.join(', ')}).`,
       );
@@ -560,15 +606,15 @@ export interface UpstreamAnalyticsAttempt {
   transcript: TranscriptTurn[];
 }
 
-function getAnalyticsConfig() {
-  const clean = (v: string | undefined) =>
+function getAnalyticsConfig(appIdOverride?: string | null) {
+  const clean = (v: string | null | undefined) =>
     (v || '').trim().replace(/^(['"])(.*)\1$/, '$2').trim();
 
   const apiKey = clean(process.env.VOICE_PROVIDER_API_KEY);
   const baseUrl = clean(process.env.VOICE_PROVIDER_BASE_URL).replace(/\/$/, '');
   const orgId = clean(process.env.VOICE_PROVIDER_ORG_ID);
   const workspaceId = clean(process.env.VOICE_PROVIDER_WORKSPACE_ID);
-  const appId = clean(process.env.VOICE_PROVIDER_APP_ID);
+  const appId = clean(appIdOverride) || clean(process.env.VOICE_PROVIDER_APP_ID);
   if (!apiKey || !baseUrl || !orgId || !workspaceId || !appId) {
     return null;
   }
@@ -753,8 +799,9 @@ export function mapUpstreamCallStatus(
 export async function fetchRecentUpstreamCalls(
   fromIso: string,
   toIso: string,
+  appIdOverride?: string | null,
 ): Promise<UpstreamAnalyticsAttempt[]> {
-  const cfg = getAnalyticsConfig();
+  const cfg = getAnalyticsConfig(appIdOverride);
   if (!cfg) return [];
 
   const qs = new URLSearchParams({
@@ -855,8 +902,9 @@ export async function fetchRecentUpstreamCalls(
  */
 export async function fetchCallRecordingAudio(
   interactionId: string,
+  appIdOverride?: string | null,
 ): Promise<{ data: ArrayBuffer; contentType: string } | null> {
-  const cfg = getAnalyticsConfig();
+  const cfg = getAnalyticsConfig(appIdOverride);
   if (!cfg || !interactionId.trim()) return null;
 
   const url = `${cfg.analyticsBase}/recordings/${encodeURIComponent(interactionId.trim())}`;

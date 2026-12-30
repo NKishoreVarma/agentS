@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/server/auth';
+import { sanitizeTopicsForRole } from '@/lib/server/call-sync';
 import { ensureFirestoreHydrated, toSafeClient } from '@/lib/server/store';
 
 export async function GET() {
@@ -33,7 +34,7 @@ export async function GET() {
   return NextResponse.json({
     user,
     client: toSafeClient(client),
-    topics,
+    topics: sanitizeTopicsForRole(topics, user.role),
     transactions,
   });
 }

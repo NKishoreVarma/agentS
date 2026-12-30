@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import { COLLECTIONS } from '@/lib/firebase/admin';
 import { getSessionUser } from '@/lib/server/auth';
-import { sanitizeCampaignForRole, syncPendingCampaignCalls } from '@/lib/server/call-sync';
+import {
+  sanitizeCampaignForRole,
+  sanitizeTopicForRole,
+  syncPendingCampaignCalls,
+} from '@/lib/server/call-sync';
 import { ensureFirestoreHydrated, mirrorDocToFirestore, saveDb } from '@/lib/server/store';
 import type { CampaignStatus } from '@/types/domain';
 
@@ -27,7 +31,7 @@ export async function GET(
   const topic = db.topics.find((t) => t.id === campaign.topicId) ?? null;
   return NextResponse.json({
     campaign: sanitizeCampaignForRole(campaign, user.role),
-    topic,
+    topic: sanitizeTopicForRole(topic, user.role),
   });
 }
 

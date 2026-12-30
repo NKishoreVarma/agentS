@@ -30,6 +30,28 @@ export async function PATCH(
     if (Array.isArray(body.fields)) {
       topic.fields = body.fields as TopicFieldDefinition[];
     }
+    if (body.providerAppId !== undefined) {
+      topic.providerAppId =
+        typeof body.providerAppId === 'string' && body.providerAppId.trim()
+          ? body.providerAppId.trim()
+          : null;
+    }
+    if (body.providerAppVersion !== undefined) {
+      const ver = Number(body.providerAppVersion);
+      topic.providerAppVersion = Number.isFinite(ver) && ver > 0 ? Math.round(ver) : null;
+    }
+    if (body.providerAgentVars !== undefined) {
+      topic.providerAgentVars =
+        typeof body.providerAgentVars === 'string' && body.providerAgentVars.trim()
+          ? body.providerAgentVars.trim()
+          : null;
+    }
+    if (body.providerFromNumber !== undefined) {
+      topic.providerFromNumber =
+        typeof body.providerFromNumber === 'string' && body.providerFromNumber.trim()
+          ? body.providerFromNumber.trim()
+          : null;
+    }
     topic.updatedAt = new Date().toISOString();
     saveDb();
     await mirrorDocToFirestore(COLLECTIONS.topics, topic.id, topic as unknown as Record<string, unknown>);

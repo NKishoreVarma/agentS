@@ -13,12 +13,33 @@ import {
   mapUpstreamExtractedFields,
   type UpstreamAnalyticsAttempt,
 } from '@/lib/server/voice-provider';
-import type { Campaign, CampaignContact, UserRole } from '@/types/domain';
+import type { Campaign, CampaignContact, TopicConfig, UserRole } from '@/types/domain';
 
 let lastSyncMs = 0;
 let inflightSync: Promise<number> | null = null;
 const MIN_SYNC_INTERVAL_MS = 4_000;
 const MATCH_LOOKBACK_MS = 120_000;
+
+/**
+ * Strips server-only voice agent routing overrides before returning topic configs
+ * to non-admin client dashboards.
+ */
+export function sanitizeTopicForRole(topic: TopicConfig | null, role: UserRole): TopicConfig | null {
+  if (!topic || role === 'admin') return topic;
+  const {
+    providerAppId: _appId,
+    providerAppVersion: _appVer,
+    providerAgentVars: _vars,
+    providerFromNumber: _from,
+    ...safeTopic
+  } = topic;
+  return safeTopic;
+}
+
+export function sanitizeTopicsForRole(topics: TopicConfig[], role: UserRole): TopicConfig[] {
+  if (role === 'admin') return topics;
+  return topics.map((t) => sanitizeTopicForRole(t, role) as TopicConfig);
+}
 
 /**
  * Strips server-only pricing and upstream provider identifiers before returning
@@ -35,6 +56,7 @@ export function sanitizeCampaignForRole(campaign: Campaign, role: UserRole) {
   const safeContacts: CampaignContact[] = contacts.map((cnt) => {
     const {
       providerCallId: _pcall,
+      providerAppId: _papp,
       interactionId: _intId,
       dispatchedAt: _disp,
       ...safeCnt
@@ -46,8 +68,8 @@ export function sanitizeCampaignForRole(campaign: Campaign, role: UserRole) {
 
 /**
  * Syncs any contacts stuck in `calling` (or `running` campaigns with zero queued/calling left)
- * against the server-only voice analytics API. Safe to call on GET /api/campaigns and
- * GET /api/campaigns/[id]: fast no-op when no calls are pending, throttled to once per 4s.
+ * against the server-only voice analytics API. Groups pending contacts by effective agent appId
+ * so dedicated per-topic agents and the default Universal Agent all sync accurately.
  */
 export async function syncPendingCampaignCalls(
   campaigns: Campaign[],
@@ -79,16 +101,26 @@ export async function syncPendingCampaignCalls(
   }
 
   // Collect all contacts currently waiting for outcome
-  const pendingTargets: Array<{ campaign: Campaign; contactIndex: number; refMs: number }> = [];
+  const pendingTargets: Array<{
+    campaign: Campaign;
+    contactIndex: number;
+    refMs: number;
+    appIdKey: string;
+  }> = [];
+
+  const dbForLookup = await ensureFirestoreHydrated();
   for (const camp of campaigns) {
+    const topic = dbForLookup.topics.find((t) => t.id === camp.topicId);
     camp.contacts.forEach((cnt, idx) => {
       if (cnt.callStatus === 'calling') {
         const refRaw = cnt.dispatchedAt || camp.startedAt || camp.createdAt;
         const parsedRef = Date.parse(refRaw);
+        const appIdKey = (cnt.providerAppId || topic?.providerAppId || '').trim();
         pendingTargets.push({
           campaign: camp,
           contactIndex: idx,
           refMs: Number.isFinite(parsedRef) ? parsedRef : Date.now(),
+          appIdKey,
         });
       }
     });
@@ -115,8 +147,15 @@ export async function syncPendingCampaignCalls(
       const fromIso = new Date(earliestRef - 60 * 60 * 1000).toISOString();
       const toIso = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
-      const attempts = await fetchRecentUpstreamCalls(fromIso, toIso);
-      if (attempts.length === 0) return updated;
+      // Fetch analytics once per distinct agent appId ("" = default env VOICE_PROVIDER_APP_ID)
+      const uniqueAppIds = [...new Set(pendingTargets.map((t) => t.appIdKey))];
+      const attemptsByAppId = new Map<string, UpstreamAnalyticsAttempt[]>();
+      await Promise.all(
+        uniqueAppIds.map(async (appIdKey) => {
+          const list = await fetchRecentUpstreamCalls(fromIso, toIso, appIdKey || undefined);
+          attemptsByAppId.set(appIdKey, list);
+        }),
+      );
 
       // Track attempts already claimed by existing finalized calls or during this pass
       const claimedAttemptIds = new Set<string>();
@@ -133,6 +172,9 @@ export async function syncPendingCampaignCalls(
 
       const usedInPass = new Set<UpstreamAnalyticsAttempt>();
       const pickAttempt = (target: (typeof pendingTargets)[number]): UpstreamAnalyticsAttempt | null => {
+        const attempts = attemptsByAppId.get(target.appIdKey) || [];
+        if (attempts.length === 0) return null;
+
         const contact = target.campaign.contacts[target.contactIndex];
         // 1. Exact match by providerCallId (attempt_id)
         if (contact.providerCallId) {
@@ -156,7 +198,6 @@ export async function syncPendingCampaignCalls(
           if (a.attemptedAtMs > 0 && a.attemptedAtMs < target.refMs - MATCH_LOOKBACK_MS) {
             return false;
           }
-          // Avoid stealing an attempt dispatched much later (> 2h) unless exact providerCallId matches
           if (a.attemptedAtMs > 0 && a.attemptedAtMs > target.refMs + 2 * 60 * 60 * 1000) {
             return false;
           }
@@ -203,6 +244,7 @@ export async function syncPendingCampaignCalls(
           transcript: match.transcript,
           recordingUrl,
           providerCallId: match.attemptId || contact.providerCallId || null,
+          providerAppId: target.appIdKey || null,
           interactionId: match.interactionId,
           errorMessage: match.failureReason,
         });

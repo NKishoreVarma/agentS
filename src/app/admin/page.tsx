@@ -110,6 +110,10 @@ export default function AdminDashboardPage() {
   const [scriptDraft, setScriptDraft] = useState('');
   const [voiceDraft, setVoiceDraft] = useState('voice_warm_female');
   const [fieldsDraft, setFieldsDraft] = useState<TopicFieldDefinition[]>([]);
+  const [appIdDraft, setAppIdDraft] = useState('');
+  const [appVersionDraft, setAppVersionDraft] = useState('');
+  const [agentVarsDraft, setAgentVarsDraft] = useState('');
+  const [fromNumberDraft, setFromNumberDraft] = useState('');
   const [newColLabel, setNewColLabel] = useState('');
   const [newColType, setNewColType] = useState<FieldType>('text');
 
@@ -222,6 +226,12 @@ export default function AdminDashboardPage() {
     setScriptDraft(selectedTopic.script);
     setVoiceDraft(selectedTopic.voiceId || 'voice_warm_female');
     setFieldsDraft(selectedTopic.fields);
+    setAppIdDraft(selectedTopic.providerAppId || '');
+    setAppVersionDraft(
+      selectedTopic.providerAppVersion ? String(selectedTopic.providerAppVersion) : '',
+    );
+    setAgentVarsDraft(selectedTopic.providerAgentVars || '');
+    setFromNumberDraft(selectedTopic.providerFromNumber || '');
   }, [selectedTopic]);
 
   const handleSaveGlobalSettings = async () => {
@@ -414,6 +424,10 @@ export default function AdminDashboardPage() {
           script: scriptDraft,
           voiceId: voiceDraft,
           fields: fieldsDraft,
+          providerAppId: appIdDraft.trim() || null,
+          providerAppVersion: appVersionDraft.trim() ? Number(appVersionDraft) : null,
+          providerAgentVars: agentVarsDraft.trim() || null,
+          providerFromNumber: fromNumberDraft.trim() || null,
         }),
       });
       const data = await res.json();
@@ -977,6 +991,59 @@ export default function AdminDashboardPage() {
                             className="font-normal leading-relaxed"
                           />
                         </Field>
+
+                        {/* Admin-only Agent Routing Override (blank = default Universal Agent) */}
+                        <div className="p-4 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-muted)] space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <div className="text-xs font-semibold text-[var(--text)]">
+                                Agent routing (admin-only · optional)
+                              </div>
+                              <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                                Leave blank to automatically use your default Universal Agent with this topic&apos;s script. Fill in to route this topic to a dedicated voice agent.
+                              </p>
+                            </div>
+                            <Badge tone={appIdDraft.trim() ? 'coral' : 'neutral'}>
+                              {appIdDraft.trim() ? 'Dedicated agent' : 'Default Universal'}
+                            </Badge>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <Field label="Agent App ID">
+                              <Input
+                                value={appIdDraft}
+                                onChange={(e) => setAppIdDraft(e.target.value)}
+                                placeholder="Leave blank for default agent"
+                                className="font-mono text-xs"
+                              />
+                            </Field>
+                            <Field label="Agent Version">
+                              <Input
+                                type="number"
+                                min="1"
+                                value={appVersionDraft}
+                                onChange={(e) => setAppVersionDraft(e.target.value)}
+                                placeholder="e.g. 2"
+                                className="font-mono text-xs"
+                              />
+                            </Field>
+                            <Field label="Allowed Variables (comma-separated)">
+                              <Input
+                                value={agentVarsDraft}
+                                onChange={(e) => setAgentVarsDraft(e.target.value)}
+                                placeholder="company_name,topic_name,contact_name,language_name,script_instructions,call_context"
+                                className="font-mono text-xs"
+                              />
+                            </Field>
+                            <Field label="Caller Number Override">
+                              <Input
+                                value={fromNumberDraft}
+                                onChange={(e) => setFromNumberDraft(e.target.value)}
+                                placeholder="Leave blank for default +91..."
+                                className="font-mono text-xs"
+                              />
+                            </Field>
+                          </div>
+                        </div>
 
                         <div className="space-y-3">
                           <div className="text-xs font-semibold text-[var(--text-secondary)]">

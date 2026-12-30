@@ -104,6 +104,7 @@ export async function POST(
       callId,
       campaignId: campaign.id,
       providerCampaignId: campaign.providerCampaignId,
+      companyName: client.companyName,
       contactName: contact.name,
       phone: contact.phone,
       language: contact.language,
@@ -118,6 +119,7 @@ export async function POST(
     if (result.pendingWebhook) {
       contact.callStatus = 'calling';
       contact.providerCallId = result.providerCallId;
+      contact.providerAppId = topic.providerAppId || null;
       contact.dispatchedAt = now;
       campaign.updatedAt = now;
       saveDb();

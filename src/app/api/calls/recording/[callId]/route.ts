@@ -46,19 +46,25 @@ export async function GET(
 
   let ownerClientId: string | null = null;
   let interactionId: string | null = null;
+  let providerAppId: string | null = null;
 
   const callRecord = db.calls.find((c) => c.id === callId);
   if (callRecord) {
     ownerClientId = callRecord.clientId;
     interactionId = callRecord.interactionId ?? null;
+    providerAppId = callRecord.providerAppId ?? null;
   }
 
-  if (!ownerClientId || !interactionId) {
+  if (!ownerClientId || !interactionId || !providerAppId) {
     for (const camp of db.campaigns) {
       const cnt = camp.contacts.find((x) => x.callId === callId);
       if (cnt) {
         ownerClientId = ownerClientId || camp.clientId;
         interactionId = interactionId || cnt.interactionId || null;
+        if (!providerAppId) {
+          const topic = db.topics.find((t) => t.id === camp.topicId);
+          providerAppId = cnt.providerAppId || topic?.providerAppId || null;
+        }
         break;
       }
     }
@@ -76,7 +82,7 @@ export async function GET(
 
   let cached = audioCache.get(callId);
   if (!cached || Date.now() - cached.cachedAt > AUDIO_CACHE_TTL_MS) {
-    const fetched = await fetchCallRecordingAudio(interactionId);
+    const fetched = await fetchCallRecordingAudio(interactionId, providerAppId || undefined);
     if (!fetched) {
       return NextResponse.json({ error: 'RECORDING_UNAVAILABLE' }, { status: 404 });
     }

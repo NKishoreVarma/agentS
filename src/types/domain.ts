@@ -96,6 +96,11 @@ export interface TopicConfig {
   voiceId: string;
   fields: TopicFieldDefinition[];
   metadataFields: TopicMetadataField[];
+  /** Server-only per-topic voice agent routing overrides (stripped for client responses). */
+  providerAppId?: string | null;
+  providerAppVersion?: number | null;
+  providerAgentVars?: string | null;
+  providerFromNumber?: string | null;
   active: boolean;
   createdAt: string;
   updatedAt: string;
@@ -165,6 +170,7 @@ export interface CampaignContact {
   transcript: TranscriptTurn[];
   recordingUrl: string | null;
   providerCallId?: string | null;
+  providerAppId?: string | null;
   interactionId?: string | null;
   dispatchedAt?: string | null;
   calledAt: string | null;
@@ -190,6 +196,7 @@ export interface CallRecord {
   transcript: TranscriptTurn[];
   recordingUrl: string | null;
   providerCallId: string | null;
+  providerAppId?: string | null;
   interactionId?: string | null;
   errorMessage: string | null;
   webhookProcessed: boolean;

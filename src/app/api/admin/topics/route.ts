@@ -43,6 +43,22 @@ export async function POST(req: Request) {
         'Greet {{name}} warmly, ask the key questions for this topic, and close politely.',
       voiceId: String(body.voiceId || db.settings.defaultVoiceId || 'voice_warm_female'),
       fields,
+      providerAppId:
+        typeof body.providerAppId === 'string' && body.providerAppId.trim()
+          ? body.providerAppId.trim()
+          : null,
+      providerAppVersion:
+        body.providerAppVersion && Number(body.providerAppVersion) > 0
+          ? Math.round(Number(body.providerAppVersion))
+          : null,
+      providerAgentVars:
+        typeof body.providerAgentVars === 'string' && body.providerAgentVars.trim()
+          ? body.providerAgentVars.trim()
+          : null,
+      providerFromNumber:
+        typeof body.providerFromNumber === 'string' && body.providerFromNumber.trim()
+          ? body.providerFromNumber.trim()
+          : null,
       metadataFields: Array.isArray(body.metadataFields)
         ? body.metadataFields
         : [
